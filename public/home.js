@@ -68,7 +68,8 @@ function renderBills() {
   const today = state.today;
   const items = [
     ...state.bills.filter((b) => !b.paid).map((b) => ({ ...b, kind: 'bill' })),
-    ...state.cardStatements.filter((s) => s.dueDate >= today).map((s) => ({ id: `s${s.id}`, name: `${state.accounts.find((a) => a.id === s.accountId)?.name ?? 'Card'} statement`, amountCents: s.balanceCents, dueDate: s.dueDate, kind: 'statement' })),
+    // A statement shows until it is paid off (by transfers to the card), even once its due date has passed.
+    ...state.cardStatements.filter((s) => s.amountDueCents > 0).map((s) => ({ id: `s${s.id}`, name: `${state.accounts.find((a) => a.id === s.accountId)?.name ?? 'Card'} statement`, amountCents: s.amountDueCents, dueDate: s.dueDate, kind: 'statement' })),
   ].sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0)).slice(0, 8);
   const next = state.nextIncome;
   clear(box,

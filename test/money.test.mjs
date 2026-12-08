@@ -140,3 +140,68 @@ test('money arriving today is not the next income', () => {
 test('nextIncome is null when nothing is expected', () => {
   assert.equal(nextIncome(fresh(), TODAY), null);
 });
+
+// ---- paying a card statement -------------------------------------------------------------------
+// The statement is a bill on its due date. Paying it is a transfer from checking to the card, which
+// already takes the money out of checking, so the paid part must stop counting as a bill.
+
+function cardDb({ owed = 30000, statement = 30000 } = {}) {
+  const d = fresh({ checking: 100000 });
+  d.prepare("INSERT INTO accounts (id, name, type, opening_cents, opening_date) VALUES ('card', 'Card', 'credit_card', ?, '2026-08-17')").run(-owed);
+  d.prepare("INSERT INTO card_statements (account_id, close_date, balance_cents, due_date) VALUES ('card', '2026-12-01', ?, '2026-12-20')").run(statement);
+  return d;
+}
+const payCard = (d, id, amount, date) =>
+  d.prepare("INSERT INTO transactions (id, account_id, transfer_account_id, date, amount_cents, store, category_id, note, kind) VALUES (?, 'checking', 'card', ?, ?, 'Card payment', NULL, '', 'transfer')").run(id, date, amount);
+const cardBills = (s) => s.bills.map((b) => [b.name, b.amountCents]);
+
+test('a statement paid in full stops counting, so paying it does not lower safe to spend twice', () => {
+  const d = cardDb();
+  const before = safeToSpend(d, TODAY);
+  assert.equal(before.amountCents, 70000);
+  payCard(d, 'p1', 30000, '2026-12-10');
+  const after = safeToSpend(d, TODAY);
+  assert.deepEqual(cardBills(after), []);
+  assert.equal(after.amountCents, 70000);
+});
+
+test('a part payment leaves the rest of the statement as the bill', () => {
+  const d = cardDb();
+  payCard(d, 'p1', 10000, '2026-12-14');
+  const s = safeToSpend(d, TODAY);
+  assert.deepEqual(cardBills(s), [['Card statement', 20000]]);
+  assert.equal(s.amountCents, 70000);
+});
+
+test('a payment made before the statement closed is already in its balance, so it does not count again', () => {
+  const d = cardDb({ owed: 40000 });
+  payCard(d, 'p0', 10000, '2026-11-25');
+  assert.deepEqual(cardBills(safeToSpend(d, TODAY)), [['Card statement', 30000]]);
+});
+
+test('payments go to the oldest unpaid statement first', () => {
+  const d = cardDb({ owed: 50000 });
+  d.prepare("INSERT INTO card_statements (account_id, close_date, balance_cents, due_date) VALUES ('card', '2026-11-01', 20000, '2026-11-25')").run();
+  payCard(d, 'late', 20000, '2026-12-05'); // the November statement, paid late
+  assert.deepEqual(cardBills(safeToSpend(d, TODAY)), [['Card statement', 30000]]);
+});
+
+test('card spending not on a bill yet stays right after the statement is paid', () => {
+  const d = cardDb({ owed: 34000 });
+  assert.equal(safeToSpend(d, TODAY).unbilledCardCents, 4000);
+  payCard(d, 'p1', 30000, '2026-12-10');
+  assert.equal(safeToSpend(d, TODAY).unbilledCardCents, 4000);
+});
+
+test('the demo statements were all paid except the open one, and the state shows what is still due', async () => {
+  const { startTestApp } = await import('./support/app.mjs');
+  const app = await startTestApp({ demo: true });
+  try {
+    const { cardStatements, safeToSpend: s } = (await app.get('/api/state')).json;
+    assert.deepEqual(cardStatements.map((c) => c.amountDueCents), [0, 0, 0, 21409]);
+    assert.equal(s.amountCents, 144522);
+    assert.equal(s.unbilledCardCents, 10631);
+  } finally {
+    await app.close();
+  }
+});

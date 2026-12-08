@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { z, ZodError } from 'zod';
 import { inTransaction } from './db.mjs';
 import { addDays, monthOf, todayLocal } from './dates.mjs';
-import { balances, nextIncome, safeToSpend } from './money.mjs';
+import { balances, nextIncome, safeToSpend, statementAmountsDue } from './money.mjs';
 import { parseMoneyInput } from './format.mjs';
 import { clearAll, loadDemo, readDemoFile } from './demo.mjs';
 import { learnRule, suggestCategory } from './categorize.mjs';
@@ -246,7 +246,10 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
         FROM budgets b ORDER BY b.category_id
       `).all(monthOf(day)).map((r) => ({ ...r })),
       bills: db.prepare('SELECT * FROM bills ORDER BY due_date, id').all().map(billRow),
-      cardStatements: db.prepare('SELECT * FROM card_statements ORDER BY due_date, id').all().map(statementRow),
+      cardStatements: (() => {
+        const due = statementAmountsDue(db);
+        return db.prepare('SELECT * FROM card_statements ORDER BY due_date, id').all().map((r) => ({ ...statementRow(r), amountDueCents: due.get(r.id) }));
+      })(),
       settings,
       setupDone: settings.setupDone,
       ai: ai ? ai.status() : 'off',
