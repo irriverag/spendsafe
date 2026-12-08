@@ -1,5 +1,7 @@
 // Turning typed money into exact integer cents, and cents into text. No floats anywhere.
 
+import { addDays } from './dates.mjs';
+
 const MAX_DOLLARS = 999999999;
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -31,6 +33,13 @@ export function formatMoney(cents) {
   const abs = Math.abs(cents);
   const dollars = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return `${sign}$${dollars}.${String(abs % 100).padStart(2, '0')}`;
+}
+
+/** "2026-12-18" → "December 18, 2026". */
+export function formatDate(date) {
+  addDays(date, 0); // throws a RangeError unless this is a real calendar date
+  const [year, month, day] = date.split('-');
+  return `${MONTH_NAMES[Number(month) - 1]} ${Number(day)}, ${year}`;
 }
 
 /** "2026-11" → "November 2026". */

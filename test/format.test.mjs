@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseMoneyInput, formatMoney, formatMonth } from '../src/format.mjs';
+import { parseMoneyInput, formatMoney, formatMonth, formatDate } from '../src/format.mjs';
 
 test('parseMoneyInput', () => {
   assert.equal(parseMoneyInput('12.5'), 1250);
@@ -47,6 +47,13 @@ test('formatMoney edge cases', () => {
   assert.equal(formatMoney(100000000), '$1,000,000.00');
   assert.equal(formatMoney(99), '$0.99');
   assert.throws(() => formatMoney(12.5), RangeError);
+});
+
+test('formatDate', () => {
+  assert.equal(formatDate('2026-12-18'), 'December 18, 2026');
+  assert.equal(formatDate('2027-01-01'), 'January 1, 2027');
+  assert.throws(() => formatDate('2026-02-30'), RangeError);
+  assert.throws(() => formatDate('soon'), RangeError);
 });
 
 test('formatMonth', () => {

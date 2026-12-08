@@ -34,6 +34,24 @@ export function nextIncome(db, today) {
   return candidates[0];
 }
 
+/**
+ * Unpaid bills and credit card statements due on or after `from` and before `before`,
+ * soonest first. Card statements count on their due date, as bills named "<card> statement".
+ */
+export function billsDue(db, from, before) {
+  const bills = [
+    ...db.prepare('SELECT name, amount_cents AS amountCents, due_date AS dueDate FROM bills WHERE paid = 0 AND due_date >= ? AND due_date < ?')
+      .all(from, before),
+    ...db.prepare(`
+      SELECT a.name || ' statement' AS name, s.balance_cents AS amountCents, s.due_date AS dueDate
+      FROM card_statements s JOIN accounts a ON a.id = s.account_id
+      WHERE s.due_date >= ? AND s.due_date < ?
+    `).all(from, before),
+  ].map((b) => ({ name: b.name, amountCents: b.amountCents, dueDate: b.dueDate }));
+  bills.sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return bills;
+}
+
 function keepAsideCents(db) {
   const row = db.prepare("SELECT value FROM settings WHERE key = 'keepAsideCents'").get();
   const n = row ? Number(row.value) : 0;
@@ -70,17 +88,7 @@ export function safeToSpend(db, today) {
   const noIncomeExpected = next === null;
   const horizonDate = next ? next.date : addDays(today, NO_INCOME_DAYS);
 
-  const bills = [
-    ...db.prepare('SELECT name, amount_cents AS amountCents, due_date AS dueDate FROM bills WHERE paid = 0 AND due_date >= ? AND due_date < ?')
-      .all(today, horizonDate),
-    ...db.prepare(`
-      SELECT a.name || ' statement' AS name, s.balance_cents AS amountCents, s.due_date AS dueDate
-      FROM card_statements s JOIN accounts a ON a.id = s.account_id
-      WHERE s.due_date >= ? AND s.due_date < ?
-    `).all(today, horizonDate),
-  ].map((b) => ({ name: b.name, amountCents: b.amountCents, dueDate: b.dueDate }));
-  bills.sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-
+  const bills = billsDue(db, today, horizonDate);
   const billsCents = bills.reduce((sum, b) => sum + b.amountCents, 0);
   const keepAside = keepAsideCents(db);
 

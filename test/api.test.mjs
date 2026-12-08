@@ -35,6 +35,18 @@ describe('state', () => {
   });
 });
 
+test('spending with no category counts toward the "other" budget, as in Ask your money', async () => {
+  const app = await startTestApp({ demo: true });
+  try {
+    await app.post('/api/budgets', { categoryId: 'other', limit: '50' });
+    await app.post('/api/transactions', { kind: 'spend', accountId: 'cash', amount: '10' });
+    const other = (await state(app)).budgets.find((b) => b.categoryId === 'other');
+    assert.equal(other.spentCents, 1000);
+  } finally {
+    await app.close();
+  }
+});
+
 describe('transactions', () => {
   let app;
   before(async () => { app = await startTestApp({ demo: true }); });
