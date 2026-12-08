@@ -129,6 +129,9 @@ function reset() {
   els.store.value = t?.store ?? '';
   els.note.value = t?.note ?? '';
   els.date.value = t?.date ?? '';
+  // Start with no category: only the transaction being edited may bring one along, never the
+  // last one saved (that would quietly file a new purchase, and teach a rule, under the wrong one).
+  els.category.value = '';
   onKindChange();
   if (t?.categoryId) els.category.value = t.categoryId;
 }
