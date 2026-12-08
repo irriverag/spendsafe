@@ -13,6 +13,8 @@ import { balances, nextIncome, safeToSpend } from './money.mjs';
 import { parseMoneyInput } from './format.mjs';
 import { clearAll, loadDemo, readDemoFile } from './demo.mjs';
 import { learnRule, suggestCategory } from './categorize.mjs';
+import { ask, explain } from './ask.mjs';
+import { AiUnavailableError, AllowlistError, listLog } from './ai/index.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const categories = JSON.parse(readFileSync(join(ROOT, 'config', 'categories.json'), 'utf8'));
@@ -190,6 +192,8 @@ const confirmBody = z.strictObject({ confirm: z.boolean().optional() });
 const storeField = z.string().trim().min(1).max(100);
 const categorizeBody = z.strictObject({ store: storeField });
 const ruleBody = z.strictObject({ store: storeField, categoryId: z.string().max(60) });
+const askBody = z.strictObject({ question: z.string().trim().min(1).max(300) });
+const explainBody = z.strictObject({ functionName: z.string().max(60), resultText: z.string().min(1).max(600) });
 const setupBody = z.strictObject({
   studentName: z.string().trim().max(60).optional(),
   housing: z.enum(['dorm', 'apartment']),
@@ -411,6 +415,19 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
     res.status(201).json({ ok: true });
   });
 
+  // -- Ask your money, Explain, and what was sent
+  router.post('/ai/ask', async (req, res) => {
+    const body = parse(askBody, req.body);
+    res.json(await ask(db, body.question, { provider: ai, privateMode: typedSettings(db).privateMode, today: today() }));
+  });
+
+  router.post('/ai/explain', async (req, res) => {
+    const body = parse(explainBody, req.body);
+    res.json(await explain(db, body, { provider: ai, privateMode: typedSettings(db).privateMode }));
+  });
+
+  router.get('/ai/log', (req, res) => res.json(listLog(db, 100)));
+
   // -- first-run setup
   router.post('/setup', (req, res) => {
     const body = parse(setupBody, req.body);
@@ -506,6 +523,8 @@ export function errorHandler(error, req, res, next) {
     const message = error.issues.map((i) => (i.path.length ? `${i.path.join('.')}: ` : '') + i.message).join('; ');
     return res.status(400).json({ error: message });
   }
+  if (error instanceof AiUnavailableError) return res.status(503).json({ error: 'The AI helper is not available right now. Everything else still works.' });
+  if (error instanceof AllowlistError) return res.status(400).json({ error: error.message });
   if (error.type === 'entity.parse.failed') return res.status(400).json({ error: 'That request was not valid JSON.' });
   if (error.type === 'entity.too.large') return res.status(413).json({ error: 'That file is too large.' });
   console.error(error);

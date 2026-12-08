@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { addDays, monthOf } from './dates.mjs';
+import { formatMoney } from './format.mjs';
 import { billsDue, safeToSpend } from './money.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -114,6 +115,20 @@ const RUN = {
     return { month, totalCents: sources.reduce((sum, s) => sum + s.totalCents, 0), sources };
   },
 };
+
+/**
+ * Total spending in each of the last `count` months that have any, oldest first, as text like
+ * "$841.03". Only sent to Claude when Private mode is off, so its follow-up wording can mention a
+ * monthly total; the code checks every amount in that wording against these.
+ */
+export function monthTotals(db, today, count = 6) {
+  const rows = db.prepare(`
+    SELECT substr(date, 1, 7) AS month, -SUM(amount_cents) AS cents
+    FROM transactions WHERE kind = 'spend' AND substr(date, 1, 7) <= ?
+    GROUP BY 1 ORDER BY month DESC LIMIT ?
+  `).all(monthOf(today), count);
+  return rows.reverse().map((r) => ({ month: r.month, total: formatMoney(r.cents) }));
+}
 
 /**
  * Runs one function from the list. Unknown names and invalid arguments throw QueryError,

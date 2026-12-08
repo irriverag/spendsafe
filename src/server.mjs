@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { openDb } from './db.mjs';
 import { todayLocal } from './dates.mjs';
 import { createApi, errorHandler, isSetupDone } from './api.mjs';
+import { getProvider } from './ai/index.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = join(ROOT, 'public');
@@ -77,7 +78,8 @@ export function start({ port = PORT, db = openDb(join(ROOT, 'data', 'spendsafe.d
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  start().then(
+  // Run for real: the AI helper is Claude, and it fails closed if Claude is signed out or offline.
+  start({ ai: getProvider() }).then(
     () => console.log(`Spendsafe is running on ${HOST}:${PORT}. Press Ctrl+C to stop.`),
     (error) => {
       console.error(error.code === 'EADDRINUSE' ? `Port ${PORT} is already in use. Is Spendsafe already running?` : error.message);
