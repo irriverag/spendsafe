@@ -12,6 +12,7 @@ import { addDays, monthOf, todayLocal } from './dates.mjs';
 import { balances, nextIncome, safeToSpend } from './money.mjs';
 import { parseMoneyInput } from './format.mjs';
 import { clearAll, loadDemo, readDemoFile } from './demo.mjs';
+import { learnRule, suggestCategory } from './categorize.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const categories = JSON.parse(readFileSync(join(ROOT, 'config', 'categories.json'), 'utf8'));
@@ -186,6 +187,9 @@ const patchSettings = z.strictObject({
   studentName: z.string().trim().max(60).optional(), ...moneyFields('keepAside'),
 });
 const confirmBody = z.strictObject({ confirm: z.boolean().optional() });
+const storeField = z.string().trim().min(1).max(100);
+const categorizeBody = z.strictObject({ store: storeField });
+const ruleBody = z.strictObject({ store: storeField, categoryId: z.string().max(60) });
 const setupBody = z.strictObject({
   studentName: z.string().trim().max(60).optional(),
   housing: z.enum(['dorm', 'apartment']),
@@ -388,6 +392,23 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
       if (body.studentName !== undefined) saveSetting(db, 'studentName', body.studentName);
     });
     res.json(typedSettings(db));
+  });
+
+  // -- auto-categorize: a saved rule first, then Claude (store name only), never an error
+  router.post('/ai/categorize', async (req, res) => {
+    const body = parse(categorizeBody, req.body);
+    res.json(await suggestCategory(db, body.store, { provider: ai, privateMode: typedSettings(db).privateMode }));
+  });
+
+  router.post('/rules', (req, res) => {
+    const body = parse(ruleBody, req.body);
+    try {
+      learnRule(db, body.store, body.categoryId);
+    } catch (error) {
+      if (error instanceof RangeError) throw bad(error.message);
+      throw error;
+    }
+    res.status(201).json({ ok: true });
   });
 
   // -- first-run setup
