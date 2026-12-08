@@ -154,6 +154,33 @@ test('rounding, extra figures and spelled-out amounts are caught too', async () 
   }
 });
 
+test('numbers written in words are caught too', async () => {
+  const db = demoDb();
+  for (const text of [
+    'You spent about two hundred dollars on eating out.',
+    'Eating out was a third of your spending in November.',
+    'That is roughly half of what you spent on food.',
+    'You spent twice as much as in October.',
+    'That is twenty percent more than usual.',
+    'Around a dozen meals out in November 2026.',
+    'Your eating out went up by a quarter.',
+    'You spent Two Hundred dollars.',
+  ]) {
+    const result = await ask(db, QUESTION, { provider: fakeProvider(EATING_OUT, words(text)), ...off });
+    assert.equal(result.source, 'template', text);
+    assert.equal(result.text, TEMPLATE);
+    const explained = await explain(db, { functionName: 'spendingByCategory', resultText: TEMPLATE }, { provider: fakeProvider(words(text)), privateMode: true });
+    assert.equal(explained.source, 'fallback', `explain: ${text}`);
+  }
+});
+
+test('ordinary words that contain a number word are fine', async () => {
+  const db = demoDb();
+  const text = 'You spent $225.35 on eating out in November 2026. Someone often finds that eating out adds up; the tone here is just a heads-up.';
+  const result = await ask(db, QUESTION, { provider: fakeProvider(EATING_OUT, words(text)), ...off });
+  assert.equal(result.source, 'claude');
+});
+
 test('an amount the student typed in the question is not a number the code worked out', async () => {
   const db = demoDb();
   const question = 'Did I spend $300 on eating out in November?';

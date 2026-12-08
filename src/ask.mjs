@@ -47,8 +47,21 @@ const allNumbersIn = (text) => (String(text ?? '').match(NUMBER) ?? []).map(cano
 function numbersAreSupplied(text, supplied) {
   const allowedAmounts = new Set(supplied.flatMap(amountsIn).map(canonical));
   const allowedNumbers = new Set(supplied.flatMap(allNumbersIn));
-  return amountsIn(text).every((a) => allowedAmounts.has(canonical(a))) && looseNumbersIn(text).every((n) => allowedNumbers.has(n));
+  return amountsIn(text).every((a) => allowedAmounts.has(canonical(a)))
+    && looseNumbersIn(text).every((n) => allowedNumbers.has(n))
+    && !NUMBER_WORD.test(text);
 }
+
+// A figure written out ("two hundred dollars", "a third of", "twice as much", "20 percent") is
+// still a number. The templates never use these words, so any of them means Claude added one.
+// "one" is left out: it is mostly a pronoun ("one of your biggest categories").
+const NUMBER_WORD = new RegExp(`\\b(?:${[
+  'zero', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+  'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen',
+  'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety',
+  'hundreds?', 'thousands?', 'millions?', 'dozens?', 'half', 'halves', 'halved', 'thirds?', 'quarters?',
+  'fourths?', 'fifths?', 'tenths?', 'percent(?:age)?', 'twice', 'double[sd]?', 'triple[sd]?', 'quadruple[sd]?',
+].join('|')})\\b`, 'i');
 
 // ---- Talking to Claude -------------------------------------------------------------------------
 
