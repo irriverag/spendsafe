@@ -42,7 +42,7 @@ The source of this spec is the "Student Finance Tracker — Feature Plan" doc. F
 ### Safe-to-spend rules
 
 ```
-safe to spend = spendable balance − bills due before next income − keep-aside amount
+safe to spend = spendable balance − unpaid bills due before next income − keep-aside amount
 ```
 
 - **Spendable balance:** checking plus cash. Savings, the meal plan and credit cards don't count.
@@ -50,10 +50,10 @@ safe to spend = spendable balance − bills due before next income − keep-asid
 - **Next income, no schedule:** the student adds expected money by hand, with a date and amount.
 - **Several sources:** the next income is the soonest one, from any source, strictly after today.
 - **Nothing expected:** count bills over the next 30 days and add the note "No money is expected, so this has to last."
-- **Bills:** unpaid bills (entered by hand) and credit card statements. A bill counts if its due date is on or after today and before the next income date.
-- **Credit cards:** card spending counts when the bill is paid. The statement balance (entered by hand, with its due date) becomes a bill on its due date.
+- **Bills:** unpaid bills (entered by hand) and credit card statements. A bill counts if it is still unpaid and its due date is before the next income date. Overdue bills count too: the money is still owed until the bill is marked paid.
+- **Credit cards:** card spending counts when the bill is paid. The statement balance (entered by hand, with its due date) becomes a bill on its due date. A payment to the card (a transfer into it) made after the statement closed pays that statement down, oldest statement first, so paying early never counts twice.
 - **Card purchases in budgets:** category budgets count each card purchase on the day it was made.
-- **Unbilled card spending:** under the headline, show "Card spending not on a bill yet: $X", where X = what is owed on the card minus the latest statement balance, never below $0.
+- **Unbilled card spending:** under the headline, show "Card spending not on a bill yet: $X", where X = what is owed on the card minus what is still due on the latest statement, never below $0.
 - **Keep-aside amount:** one number from setup, default $0.
 - **Money is integer cents everywhere.** Dates are local calendar dates as `YYYY-MM-DD` strings.
 
@@ -72,9 +72,9 @@ Claude plans and the laptop answers: Claude decides what to do, local code does 
 
 - **On (default):** as in the table.
 - **Off (Settings, after a screen listing exactly what will be sent):** Claude also gets the result of each Ask your money call (for example "$214.50 on food in November") and the monthly totals, so answers read naturally, follow-ups work, and Claude writes the monthly check-in.
-- **Explain with Claude (per answer):** with Private mode on, each answer has a button that sends just that one result for a fuller explanation.
+- **Explain with Claude (per answer):** with Private mode off, an answer has a button that sends just that one result for a fuller explanation. It is not offered with Private mode on, because a result holds amounts and dates.
 - **Never sent, in any mode:** account numbers, the transaction notes field, the full transaction history.
-- **What was sent:** a screen listing every request made to Claude, in every mode.
+- **What was sent:** a screen listing every request made to Claude, in every mode. The one exception is `npm run check`, which sends a single made-up store name to test the sign-in.
 
 ### AI guardrails
 
