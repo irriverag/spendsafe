@@ -42,7 +42,7 @@ const allNumbersIn = (text) => (String(text ?? '').match(NUMBER) ?? []).map(cano
 /**
  * True when every dollar amount in `text` is one the code supplied, and so is every other number.
  * Rounded, summed or invented figures all fail, and the caller then uses the template instead.
- * `supplied` is the text the code gave Claude (the result, monthly totals, the student's question).
+ * `supplied` is the text the code worked out and gave Claude (the result and the monthly totals).
  */
 function numbersAreSupplied(text, supplied) {
   const allowedAmounts = new Set(supplied.flatMap(amountsIn).map(canonical));
@@ -103,7 +103,8 @@ export async function ask(db, question, { provider = null, privateMode = true, t
     const followUp = buildRequest('ask-followup', { question, functionName, resultText, monthTotals: totals }, { privateMode: false });
     const words = wordsAnswer.safeParse(await callClaude(db, provider, 'ask-followup', followUp, false));
     // Month labels like "2026-12" are not listed here: they would make a bare "12" look supplied.
-    const supplied = [resultText, question, ...totals.map((t) => t.total)];
+    // Neither is the student's question: a "$300" typed there is not a number this computer worked out.
+    const supplied = [resultText, ...totals.map((t) => t.total)];
     if (words.success && numbersAreSupplied(words.data.text, supplied)) return { ...template, text: words.data.text, source: 'claude' };
   } catch {
     // Any trouble with the follow-up just means the plain answer is used.

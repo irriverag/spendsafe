@@ -38,7 +38,7 @@ Numbers always come from this computer. Claude only picks which question to look
 
 Everything is in the `data` folder next to this file. It is never uploaded and never committed to git. **Settings, Download a backup** saves a copy as a file you can restore later. Treat that file like your bank statements.
 
-To see exactly what has been sent to Claude, open **Settings, What was sent**. Every request is listed there, in every mode.
+To see exactly what has been sent to Claude, open **Settings, What was sent**. Every request the app makes while you use it is listed there, in every mode. The one exception is `npm run check`, which sends a single made-up store name ("Corner Cafe") to test the sign-in and is not listed.
 
 ## Commands
 

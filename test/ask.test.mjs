@@ -154,6 +154,15 @@ test('rounding, extra figures and spelled-out amounts are caught too', async () 
   }
 });
 
+test('an amount the student typed in the question is not a number the code worked out', async () => {
+  const db = demoDb();
+  const question = 'Did I spend $300 on eating out in November?';
+  for (const text of ['Yes, you spent $300 on eating out in November.', 'You spent $300.00 on eating out.']) {
+    const result = await ask(db, question, { provider: fakeProvider(EATING_OUT, words(text)), ...off });
+    assert.deepEqual(result, { text: TEMPLATE, functionName: 'spendingByCategory', resultText: TEMPLATE, source: 'template' }, text);
+  }
+});
+
 test('a monthly total the code supplied may be mentioned', async () => {
   const db = demoDb();
   const total = monthTotals(db, DEMO_TODAY).at(-2).total; // a real monthly total the follow-up was given
