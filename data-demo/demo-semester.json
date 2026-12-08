@@ -1,0 +1,2012 @@
+{
+  "version": 1,
+  "description": "Made-up fall semester for the Spendsafe demo. No real person, account or bank data.",
+  "asOf": "2026-12-14",
+  "student": {
+    "name": "Jordan (demo)"
+  },
+  "settings": {
+    "keepAsideCents": 5000,
+    "privateMode": true,
+    "setupDone": true
+  },
+  "accounts": [
+    {
+      "id": "checking",
+      "name": "Checking",
+      "type": "checking"
+    },
+    {
+      "id": "savings",
+      "name": "Savings",
+      "type": "savings"
+    },
+    {
+      "id": "card",
+      "name": "Student credit card",
+      "type": "credit_card"
+    },
+    {
+      "id": "cash",
+      "name": "Cash",
+      "type": "cash"
+    },
+    {
+      "id": "dining",
+      "name": "Dining dollars",
+      "type": "meal_plan"
+    }
+  ],
+  "openingBalances": [
+    {
+      "accountId": "checking",
+      "amountCents": 42000,
+      "date": "2026-08-17"
+    },
+    {
+      "accountId": "savings",
+      "amountCents": 50000,
+      "date": "2026-08-17"
+    },
+    {
+      "accountId": "card",
+      "amountCents": 0,
+      "date": "2026-08-17"
+    },
+    {
+      "accountId": "cash",
+      "amountCents": 4000,
+      "date": "2026-08-17"
+    },
+    {
+      "accountId": "dining",
+      "amountCents": 30000,
+      "date": "2026-08-17"
+    }
+  ],
+  "incomeSources": [
+    {
+      "id": "work-study",
+      "name": "Work-study job",
+      "categoryId": "paycheck",
+      "accountId": "checking",
+      "schedule": "biweekly",
+      "lastPaid": "2026-12-04",
+      "typicalAmountCents": 28000
+    },
+    {
+      "id": "family",
+      "name": "Money from family",
+      "categoryId": "family",
+      "accountId": "checking",
+      "schedule": "monthly",
+      "lastPaid": "2026-12-01",
+      "typicalAmountCents": 20000
+    }
+  ],
+  "expectedIncome": [
+    {
+      "id": "spring-refund",
+      "date": "2027-01-12",
+      "amountCents": 120000,
+      "accountId": "checking",
+      "categoryId": "aid-refund",
+      "note": "Spring aid refund"
+    }
+  ],
+  "bills": [
+    {
+      "id": "bus-home",
+      "name": "Bus ticket home for break",
+      "amountCents": 4500,
+      "dueDate": "2026-12-17",
+      "accountId": "checking"
+    },
+    {
+      "id": "phone-jan",
+      "name": "Phone bill",
+      "amountCents": 3500,
+      "dueDate": "2027-01-10",
+      "accountId": "checking"
+    }
+  ],
+  "cardStatements": [
+    {
+      "accountId": "card",
+      "closeDate": "2026-08-28",
+      "balanceCents": 30266,
+      "dueDate": "2026-09-25"
+    },
+    {
+      "accountId": "card",
+      "closeDate": "2026-09-28",
+      "balanceCents": 30053,
+      "dueDate": "2026-10-25"
+    },
+    {
+      "accountId": "card",
+      "closeDate": "2026-10-28",
+      "balanceCents": 23794,
+      "dueDate": "2026-11-25"
+    },
+    {
+      "accountId": "card",
+      "closeDate": "2026-11-28",
+      "balanceCents": 21409,
+      "dueDate": "2026-12-25"
+    }
+  ],
+  "budgets": [
+    {
+      "categoryId": "groceries",
+      "limitCents": 16000
+    },
+    {
+      "categoryId": "eating-out",
+      "limitCents": 14000
+    },
+    {
+      "categoryId": "coffee-snacks",
+      "limitCents": 6000
+    },
+    {
+      "categoryId": "going-out",
+      "limitCents": 5000
+    },
+    {
+      "categoryId": "subscriptions",
+      "limitCents": 1500
+    },
+    {
+      "categoryId": "transport",
+      "limitCents": 4000
+    }
+  ],
+  "transactions": [
+    {
+      "id": "demo-0028",
+      "note": "with roommate",
+      "accountId": "checking",
+      "date": "2026-08-17",
+      "amountCents": -1057,
+      "store": "Burger Barn",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0029",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-08-18",
+      "amountCents": -655,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0014",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-08-19",
+      "amountCents": -12850,
+      "store": "Campus Bookstore",
+      "categoryId": "textbooks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0030",
+      "note": "study group",
+      "accountId": "card",
+      "date": "2026-08-19",
+      "amountCents": -1442,
+      "store": "Main Street Pizza",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0031",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-08-20",
+      "amountCents": -681,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0032",
+      "note": "",
+      "accountId": "cash",
+      "date": "2026-08-20",
+      "amountCents": -1166,
+      "store": "Farmers Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0033",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-08-21",
+      "amountCents": -640,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0034",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-08-21",
+      "amountCents": -848,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0035",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-08-21",
+      "amountCents": -1813,
+      "store": "Taco Shack",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0036",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-08-22",
+      "amountCents": -620,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0037",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-08-22",
+      "amountCents": -1385,
+      "store": "Taco Shack",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0038",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-08-22",
+      "amountCents": -2351,
+      "store": "Cinema 8",
+      "categoryId": "going-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0039",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-08-23",
+      "amountCents": -3426,
+      "store": "Corner Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0015",
+      "note": "lab manual + calculator",
+      "accountId": "card",
+      "date": "2026-08-24",
+      "amountCents": -6420,
+      "store": "Campus Bookstore",
+      "categoryId": "textbooks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0040",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-08-24",
+      "amountCents": -704,
+      "store": "Corner Market",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0041",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-08-24",
+      "amountCents": -1506,
+      "store": "Main Street Pizza",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0042",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-08-25",
+      "amountCents": -673,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0043",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-08-25",
+      "amountCents": -877,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0044",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-08-27",
+      "amountCents": -598,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0001",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-08-28",
+      "amountCents": 27676,
+      "store": "Campus work-study payroll",
+      "categoryId": "paycheck",
+      "kind": "income"
+    },
+    {
+      "id": "demo-0013",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-08-28",
+      "amountCents": 120000,
+      "store": "University aid refund",
+      "categoryId": "aid-refund",
+      "kind": "income"
+    },
+    {
+      "id": "demo-0045",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-08-28",
+      "amountCents": -563,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0046",
+      "note": "late night",
+      "accountId": "checking",
+      "date": "2026-08-28",
+      "amountCents": -1685,
+      "store": "Sub Stop",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0047",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-08-29",
+      "amountCents": -834,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0048",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-08-29",
+      "amountCents": -1814,
+      "store": "Main Street Pizza",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0049",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-08-29",
+      "amountCents": -2499,
+      "store": "Cinema 8",
+      "categoryId": "going-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0182",
+      "note": "",
+      "accountId": "checking",
+      "transferAccountId": "savings",
+      "date": "2026-08-29",
+      "amountCents": 80000,
+      "store": "Move to savings",
+      "categoryId": null,
+      "kind": "transfer"
+    },
+    {
+      "id": "demo-0050",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-08-30",
+      "amountCents": -478,
+      "store": "Corner Market",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0051",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-08-30",
+      "amountCents": -5506,
+      "store": "Corner Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0009",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-01",
+      "amountCents": 20000,
+      "store": "Transfer from family",
+      "categoryId": "family",
+      "kind": "income"
+    },
+    {
+      "id": "demo-0052",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-02",
+      "amountCents": -621,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0016",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-03",
+      "amountCents": -4500,
+      "store": "Online Course Access",
+      "categoryId": "textbooks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0053",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-03",
+      "amountCents": -532,
+      "store": "Corner Market",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0054",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-09-04",
+      "amountCents": -1826,
+      "store": "Main Street Pizza",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0021",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-09-05",
+      "amountCents": -599,
+      "store": "TuneBox Student",
+      "categoryId": "subscriptions",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0055",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-09-05",
+      "amountCents": -830,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0056",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-05",
+      "amountCents": -1298,
+      "store": "Sub Stop",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0057",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-06",
+      "amountCents": -613,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0058",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-09-06",
+      "amountCents": -4370,
+      "store": "Corner Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0059",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-06",
+      "amountCents": -1798,
+      "store": "RideShare",
+      "categoryId": "transport",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0060",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-09-08",
+      "amountCents": -690,
+      "store": "Corner Market",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0017",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-10",
+      "amountCents": -3500,
+      "store": "Phone Co.",
+      "categoryId": "phone",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0061",
+      "note": "",
+      "accountId": "cash",
+      "date": "2026-09-10",
+      "amountCents": -1010,
+      "store": "Farmers Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0002",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-11",
+      "amountCents": 29483,
+      "store": "Campus work-study payroll",
+      "categoryId": "paycheck",
+      "kind": "income"
+    },
+    {
+      "id": "demo-0062",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-12",
+      "amountCents": -706,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0063",
+      "note": "birthday dinner",
+      "accountId": "card",
+      "date": "2026-09-12",
+      "amountCents": -1110,
+      "store": "Burger Barn",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0064",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-13",
+      "amountCents": -5252,
+      "store": "Hilltop Grocery",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0025",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-09-15",
+      "amountCents": -799,
+      "store": "StreamFlix",
+      "categoryId": "subscriptions",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0065",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-15",
+      "amountCents": -1587,
+      "store": "RideShare",
+      "categoryId": "transport",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0066",
+      "note": "",
+      "accountId": "cash",
+      "date": "2026-09-16",
+      "amountCents": -730,
+      "store": "Farmers Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0067",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-09-17",
+      "amountCents": -660,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0068",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-19",
+      "amountCents": -1319,
+      "store": "Taco Shack",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0069",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-20",
+      "amountCents": -2705,
+      "store": "Hilltop Grocery",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0174",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-09-20",
+      "amountCents": -4299,
+      "store": "Thread & Co",
+      "categoryId": "clothing",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0070",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-09-21",
+      "amountCents": -723,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0071",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-24",
+      "amountCents": -720,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0072",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-24",
+      "amountCents": -875,
+      "store": "RideShare",
+      "categoryId": "transport",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0003",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-25",
+      "amountCents": 29460,
+      "store": "Campus work-study payroll",
+      "categoryId": "paycheck",
+      "kind": "income"
+    },
+    {
+      "id": "demo-0073",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-09-25",
+      "amountCents": -587,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0179",
+      "note": "",
+      "accountId": "checking",
+      "transferAccountId": "card",
+      "date": "2026-09-25",
+      "amountCents": 30266,
+      "store": "Card payment",
+      "categoryId": null,
+      "kind": "transfer"
+    },
+    {
+      "id": "demo-0074",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-26",
+      "amountCents": -672,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0075",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-26",
+      "amountCents": -1714,
+      "store": "Main Street Pizza",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0076",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-09-26",
+      "amountCents": -1834,
+      "store": "Downtown Arcade",
+      "categoryId": "going-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0077",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-09-27",
+      "amountCents": -4733,
+      "store": "Corner Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0078",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-28",
+      "amountCents": -1200,
+      "store": "Main Street Pizza",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0079",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-09-29",
+      "amountCents": -555,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0080",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-09-29",
+      "amountCents": -671,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0183",
+      "note": "",
+      "accountId": "checking",
+      "transferAccountId": "savings",
+      "date": "2026-09-29",
+      "amountCents": 10000,
+      "store": "Move to savings",
+      "categoryId": null,
+      "kind": "transfer"
+    },
+    {
+      "id": "demo-0081",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-09-30",
+      "amountCents": -548,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0010",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-01",
+      "amountCents": 20000,
+      "store": "Transfer from family",
+      "categoryId": "family",
+      "kind": "income"
+    },
+    {
+      "id": "demo-0082",
+      "note": "",
+      "accountId": "cash",
+      "date": "2026-10-02",
+      "amountCents": -424,
+      "store": "Farmers Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0176",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-02",
+      "amountCents": -1875,
+      "store": "Pharmacy Plus",
+      "categoryId": "health",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0083",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-10-03",
+      "amountCents": -708,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0084",
+      "note": "birthday dinner",
+      "accountId": "card",
+      "date": "2026-10-03",
+      "amountCents": -1115,
+      "store": "Sub Stop",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0085",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-04",
+      "amountCents": -549,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0086",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-10-04",
+      "amountCents": -3174,
+      "store": "Corner Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0022",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-10-05",
+      "amountCents": -599,
+      "store": "TuneBox Student",
+      "categoryId": "subscriptions",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0087",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-05",
+      "amountCents": -617,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0088",
+      "note": "birthday dinner",
+      "accountId": "card",
+      "date": "2026-10-06",
+      "amountCents": -1660,
+      "store": "Sub Stop",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0089",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-07",
+      "amountCents": -442,
+      "store": "Corner Market",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0090",
+      "note": "",
+      "accountId": "cash",
+      "date": "2026-10-07",
+      "amountCents": -586,
+      "store": "Farmers Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0091",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-10-08",
+      "amountCents": -677,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0004",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-09",
+      "amountCents": 30699,
+      "store": "Campus work-study payroll",
+      "categoryId": "paycheck",
+      "kind": "income"
+    },
+    {
+      "id": "demo-0092",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-09",
+      "amountCents": -701,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0093",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-10-09",
+      "amountCents": -666,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0094",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-10-09",
+      "amountCents": -1721,
+      "store": "Sub Stop",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0018",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-10",
+      "amountCents": -3500,
+      "store": "Phone Co.",
+      "categoryId": "phone",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0095",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-10-10",
+      "amountCents": -483,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0096",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-10-10",
+      "amountCents": -682,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0097",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-10-10",
+      "amountCents": -2663,
+      "store": "Cinema 8",
+      "categoryId": "going-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0098",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-10-11",
+      "amountCents": -447,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0099",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-11",
+      "amountCents": -989,
+      "store": "Taco Shack",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0100",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-11",
+      "amountCents": -3319,
+      "store": "Corner Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0026",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-10-15",
+      "amountCents": -799,
+      "store": "StreamFlix",
+      "categoryId": "subscriptions",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0101",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-17",
+      "amountCents": -1577,
+      "store": "RideShare",
+      "categoryId": "transport",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0102",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-18",
+      "amountCents": -4691,
+      "store": "Corner Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0175",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-10-18",
+      "amountCents": -5999,
+      "store": "Game Vault",
+      "categoryId": "entertainment",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0103",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-10-19",
+      "amountCents": -476,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0104",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-21",
+      "amountCents": -552,
+      "store": "Corner Market",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0005",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-23",
+      "amountCents": 28741,
+      "store": "Campus work-study payroll",
+      "categoryId": "paycheck",
+      "kind": "income"
+    },
+    {
+      "id": "demo-0105",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-23",
+      "amountCents": -614,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0106",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-23",
+      "amountCents": -1620,
+      "store": "Taco Shack",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0107",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-24",
+      "amountCents": -432,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0108",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-10-24",
+      "amountCents": -781,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0109",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-10-24",
+      "amountCents": -1965,
+      "store": "Cinema 8",
+      "categoryId": "going-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0110",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-10-25",
+      "amountCents": -435,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0111",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-25",
+      "amountCents": -1498,
+      "store": "Main Street Pizza",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0112",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-25",
+      "amountCents": -3187,
+      "store": "Hilltop Grocery",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0180",
+      "note": "",
+      "accountId": "checking",
+      "transferAccountId": "card",
+      "date": "2026-10-25",
+      "amountCents": 30053,
+      "store": "Card payment",
+      "categoryId": null,
+      "kind": "transfer"
+    },
+    {
+      "id": "demo-0113",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-10-26",
+      "amountCents": -1710,
+      "store": "Sub Stop",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0114",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-27",
+      "amountCents": -509,
+      "store": "Corner Market",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0115",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-28",
+      "amountCents": -688,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0116",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-10-29",
+      "amountCents": -684,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0117",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-30",
+      "amountCents": -426,
+      "store": "Corner Market",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0118",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-30",
+      "amountCents": -1663,
+      "store": "Taco Shack",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0119",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-31",
+      "amountCents": -609,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0120",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-10-31",
+      "amountCents": -908,
+      "store": "Main Street Pizza",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0011",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-01",
+      "amountCents": 20000,
+      "store": "Transfer from family",
+      "categoryId": "family",
+      "kind": "income"
+    },
+    {
+      "id": "demo-0121",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-01",
+      "amountCents": -518,
+      "store": "Corner Market",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0122",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-11-01",
+      "amountCents": -741,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0123",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-01",
+      "amountCents": -3528,
+      "store": "Corner Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0124",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-04",
+      "amountCents": -515,
+      "store": "Corner Market",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0023",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-05",
+      "amountCents": -599,
+      "store": "TuneBox Student",
+      "categoryId": "subscriptions",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0006",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-06",
+      "amountCents": 28720,
+      "store": "Campus work-study payroll",
+      "categoryId": "paycheck",
+      "kind": "income"
+    },
+    {
+      "id": "demo-0125",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-06",
+      "amountCents": -563,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0126",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-06",
+      "amountCents": -949,
+      "store": "Sub Stop",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0127",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-07",
+      "amountCents": -648,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0128",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-08",
+      "amountCents": -605,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0129",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-08",
+      "amountCents": -1768,
+      "store": "Sub Stop",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0130",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-08",
+      "amountCents": -5147,
+      "store": "Hilltop Grocery",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0131",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-09",
+      "amountCents": -505,
+      "store": "Corner Market",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0132",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-09",
+      "amountCents": -1089,
+      "store": "Main Street Pizza",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0019",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-10",
+      "amountCents": -3500,
+      "store": "Phone Co.",
+      "categoryId": "phone",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0133",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-12",
+      "amountCents": -1756,
+      "store": "Burger Barn",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0134",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-13",
+      "amountCents": -928,
+      "store": "Noodle House",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0135",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-14",
+      "amountCents": -1554,
+      "store": "Main Street Pizza",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0136",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-14",
+      "amountCents": -1551,
+      "store": "Lucky Strike Bowling",
+      "categoryId": "going-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0177",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-14",
+      "amountCents": -2240,
+      "store": "Pharmacy Plus",
+      "categoryId": "personal-care",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0027",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-15",
+      "amountCents": -799,
+      "store": "StreamFlix",
+      "categoryId": "subscriptions",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0137",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-15",
+      "amountCents": -2878,
+      "store": "Corner Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0138",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-16",
+      "amountCents": -690,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0139",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-16",
+      "amountCents": -1615,
+      "store": "Burger Barn",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0140",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-17",
+      "amountCents": -713,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0141",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-11-17",
+      "amountCents": -910,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0142",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-17",
+      "amountCents": -1546,
+      "store": "Main Street Pizza",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0143",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-11-19",
+      "amountCents": -730,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0007",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-20",
+      "amountCents": 28445,
+      "store": "Campus work-study payroll",
+      "categoryId": "paycheck",
+      "kind": "income"
+    },
+    {
+      "id": "demo-0184",
+      "note": "Thanksgiving trip home",
+      "accountId": "checking",
+      "date": "2026-11-20",
+      "amountCents": -18400,
+      "store": "Greyline Bus",
+      "categoryId": "transport",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0144",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-21",
+      "amountCents": -722,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0145",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-11-22",
+      "amountCents": -893,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0146",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-22",
+      "amountCents": -5319,
+      "store": "Corner Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0147",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-24",
+      "amountCents": -516,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0148",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-24",
+      "amountCents": -1416,
+      "store": "Burger Barn",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0181",
+      "note": "",
+      "accountId": "checking",
+      "transferAccountId": "card",
+      "date": "2026-11-25",
+      "amountCents": 23794,
+      "store": "Card payment",
+      "categoryId": null,
+      "kind": "transfer"
+    },
+    {
+      "id": "demo-0149",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-26",
+      "amountCents": -635,
+      "store": "Corner Market",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0150",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-27",
+      "amountCents": -504,
+      "store": "Corner Market",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0151",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-27",
+      "amountCents": -1606,
+      "store": "Noodle House",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0152",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-28",
+      "amountCents": -442,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0153",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-11-28",
+      "amountCents": -882,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0154",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-28",
+      "amountCents": -1044,
+      "store": "Taco Shack",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0155",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-28",
+      "amountCents": -1451,
+      "store": "Downtown Arcade",
+      "categoryId": "going-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0156",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-28",
+      "amountCents": -2066,
+      "store": "RideShare",
+      "categoryId": "transport",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0157",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-29",
+      "amountCents": -586,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0158",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-11-29",
+      "amountCents": -758,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0159",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-29",
+      "amountCents": -1706,
+      "store": "Burger Barn",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0160",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-11-29",
+      "amountCents": -5422,
+      "store": "Hilltop Grocery",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0161",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-11-30",
+      "amountCents": -506,
+      "store": "Corner Market",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0162",
+      "note": "",
+      "accountId": "dining",
+      "date": "2026-11-30",
+      "amountCents": -644,
+      "store": "Dining Hall Cafe",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0012",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-12-01",
+      "amountCents": 20000,
+      "store": "Transfer from family",
+      "categoryId": "family",
+      "kind": "income"
+    },
+    {
+      "id": "demo-0163",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-12-01",
+      "amountCents": -1559,
+      "store": "RideShare",
+      "categoryId": "transport",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0164",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-12-02",
+      "amountCents": -548,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0165",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-12-03",
+      "amountCents": -721,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0178",
+      "note": "mom birthday",
+      "accountId": "card",
+      "date": "2026-12-03",
+      "amountCents": -3500,
+      "store": "Gift Shop on Main",
+      "categoryId": "gifts",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0008",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-12-04",
+      "amountCents": 25429,
+      "store": "Campus work-study payroll",
+      "categoryId": "paycheck",
+      "kind": "income"
+    },
+    {
+      "id": "demo-0024",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-12-05",
+      "amountCents": -599,
+      "store": "TuneBox Student",
+      "categoryId": "subscriptions",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0166",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-12-06",
+      "amountCents": -4241,
+      "store": "Corner Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0167",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-12-09",
+      "amountCents": -610,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0020",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-12-10",
+      "amountCents": -3500,
+      "store": "Phone Co.",
+      "categoryId": "phone",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0168",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-12-10",
+      "amountCents": -628,
+      "store": "Daily Grind Cafe",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0169",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-12-11",
+      "amountCents": -573,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0170",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-12-11",
+      "amountCents": -1400,
+      "store": "Main Street Pizza",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0171",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-12-12",
+      "amountCents": -710,
+      "store": "Bean There Coffee",
+      "categoryId": "coffee-snacks",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0172",
+      "note": "",
+      "accountId": "card",
+      "date": "2026-12-12",
+      "amountCents": -1775,
+      "store": "Main Street Pizza",
+      "categoryId": "eating-out",
+      "kind": "spend"
+    },
+    {
+      "id": "demo-0173",
+      "note": "",
+      "accountId": "checking",
+      "date": "2026-12-13",
+      "amountCents": -3954,
+      "store": "Corner Market",
+      "categoryId": "groceries",
+      "kind": "spend"
+    }
+  ]
+}

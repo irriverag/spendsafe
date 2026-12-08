@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "spending": [
+    { "id": "groceries", "name": "Groceries", "group": "Food" },
+    { "id": "eating-out", "name": "Eating out", "group": "Food" },
+    { "id": "coffee-snacks", "name": "Coffee and snacks", "group": "Food" },
+    { "id": "rent", "name": "Rent", "group": "Housing" },
+    { "id": "utilities", "name": "Utilities and internet", "group": "Housing" },
+    { "id": "textbooks", "name": "Textbooks and supplies", "group": "School" },
+    { "id": "school-fees", "name": "Tuition and fees", "group": "School" },
+    { "id": "transport", "name": "Gas, rides and transit", "group": "Getting around" },
+    { "id": "phone", "name": "Phone", "group": "Bills" },
+    { "id": "subscriptions", "name": "Subscriptions", "group": "Bills" },
+    { "id": "clothing", "name": "Clothing", "group": "Personal" },
+    { "id": "personal-care", "name": "Personal care", "group": "Personal" },
+    { "id": "health", "name": "Health and pharmacy", "group": "Personal" },
+    { "id": "entertainment", "name": "Entertainment and games", "group": "Fun" },
+    { "id": "going-out", "name": "Going out", "group": "Fun" },
+    { "id": "gifts", "name": "Gifts", "group": "Other" },
+    { "id": "other", "name": "Other", "group": "Other" }
+  ],
+  "income": [
+    { "id": "paycheck", "name": "Paycheck" },
+    { "id": "family", "name": "Family support" },
+    { "id": "aid-refund", "name": "Financial aid refund" },
+    { "id": "other-income", "name": "Other income" }
+  ]
+}

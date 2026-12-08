@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "notes": [
+    "Claude sees only: the student's question, today's month (YYYY-MM), the category ids and names, and this list of functions (name, description, params). It never sees a result while Private mode is on.",
+    "Claude answers with JSON: { \"function\": <name>, \"args\": { ... } } or { \"function\": \"none\", \"args\": {} } when no function fits.",
+    "Local code validates the call against these params, runs it, and fills the template. {money} values are formatted like $214.50; {month} like November 2026.",
+    "category must be one of the ids in config/categories.json; month is YYYY-MM and may not be in the future."
+  ],
+  "functions": [
+    {
+      "name": "spendingByCategory",
+      "description": "Total spent in one category during one month.",
+      "params": {
+        "category": { "type": "string", "description": "Category id" },
+        "month": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" }
+      },
+      "template": "You spent {total} on {categoryName} in {month}.",
+      "emptyTemplate": "You didn't spend anything on {categoryName} in {month}."
+    },
+    {
+      "name": "spendingByMonth",
+      "description": "Total spent across all categories in one month, with the top three categories.",
+      "params": {
+        "month": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" }
+      },
+      "template": "You spent {total} in {month}. The most went to {top1}, {top2} and {top3}.",
+      "emptyTemplate": "No spending is logged for {month} yet."
+    },
+    {
+      "name": "compareMonths",
+      "description": "Compare spending in one category, or overall when category is \"all\", between two months.",
+      "params": {
+        "category": { "type": "string", "description": "Category id, or \"all\"" },
+        "monthA": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
+        "monthB": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" }
+      },
+      "template": "{categoryName}: {totalA} in {monthA} and {totalB} in {monthB}, a change of {difference}.",
+      "emptyTemplate": "There's no {categoryName} spending in either {monthA} or {monthB}."
+    },
+    {
+      "name": "topStores",
+      "description": "The stores where the most money went in one month.",
+      "params": {
+        "month": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 5 }
+      },
+      "template": "Your top stores in {month}: {storeList}.",
+      "emptyTemplate": "No spending is logged for {month} yet."
+    },
+    {
+      "name": "budgetStatus",
+      "description": "How one category is doing against its monthly budget, or all budgets when category is \"all\".",
+      "params": {
+        "category": { "type": "string", "description": "Category id, or \"all\"" },
+        "month": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" }
+      },
+      "template": "{categoryName}: {spent} of {limit} used in {month}, {remaining} left.",
+      "overTemplate": "{categoryName}: {spent} of {limit} used in {month}, {over} over budget.",
+      "emptyTemplate": "There's no budget set for {categoryName}."
+    },
+    {
+      "name": "safeToSpend",
+      "description": "How much is safe to spend right now, until the next money comes in.",
+      "params": {},
+      "template": "You can safely spend {amount} until {horizonDate}.",
+      "noIncomeTemplate": "You can safely spend {amount} over the next 30 days. No money is expected, so this has to last.",
+      "negativeTemplate": "Bills due before {horizonDate} are {shortfall} more than you have right now."
+    },
+    {
+      "name": "upcomingBills",
+      "description": "Bills and card payments due in the next N days.",
+      "params": {
+        "days": { "type": "integer", "minimum": 1, "maximum": 60 }
+      },
+      "template": "Due in the next {days} days: {billList}, {total} in all.",
+      "emptyTemplate": "Nothing is due in the next {days} days."
+    },
+    {
+      "name": "incomeByMonth",
+      "description": "Money that came in during one month, by source.",
+      "params": {
+        "month": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" }
+      },
+      "template": "{total} came in during {month}: {sourceList}.",
+      "emptyTemplate": "No income is logged for {month}."
+    }
+  ],
+  "fallback": "I couldn't match that to something I can look up. Try asking about a category, a month, your budgets, or what's safe to spend."
+}

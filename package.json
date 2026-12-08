@@ -1,0 +1,18 @@
+{
+  "name": "spendsafe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local budgeting app for students managing money on their own for the first time.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "demo:generate": "node scripts/make-demo-data.mjs",
+    "prototype:claude": "node --no-warnings scripts/prototype-claude.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "latest",
+    "zod": "latest"
+  }
+}
