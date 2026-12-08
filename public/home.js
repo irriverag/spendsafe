@@ -109,7 +109,8 @@ async function ask(event) {
     const answer = await api('POST', '/api/ai/ask', { question });
     clear(box,
       h('p', { text: answer.text }),
-      answer.source === 'template' && answer.functionName && state.settings.privateMode
+      // Explaining sends the answer itself (amounts, dates), so it is only offered with Private mode off.
+      answer.source === 'template' && answer.functionName && !state.settings.privateMode
         ? h('button', { type: 'button', class: 'link', text: 'Explain with Claude', on: { click: () => explain(answer) } })
         : null,
       h('p', { class: 'hint', text: answer.source === 'fallback' ? 'The numbers always come from this computer, never from the AI.' : 'These numbers were worked out on this computer.' }));

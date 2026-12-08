@@ -128,9 +128,10 @@ export async function ask(db, question, { provider = null, privateMode = true, t
 // ---- Explain -----------------------------------------------------------------------------------
 
 /**
- * "Explain with Claude": sends one result the student chose (a function name and its sentence) and
- * returns { text, source: 'claude' }. An explanation with numbers the code did not supply is
- * replaced by a short notice with source 'fallback'.
+ * "Explain with Claude": with Private mode off, sends one result the student chose (a function name
+ * and its sentence) and returns { text, source: 'claude' }. With Private mode on (or not said) the
+ * allowlist refuses it, because a result holds amounts and dates. An explanation with numbers the
+ * code did not supply is replaced by a short notice with source 'fallback'.
  */
 export async function explain(db, { functionName, resultText } = {}, { provider = null, privateMode = true } = {}) {
   if (!isUsable(provider)) throw unavailable();

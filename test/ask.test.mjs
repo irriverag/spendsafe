@@ -169,7 +169,7 @@ test('numbers written in words are caught too', async () => {
     const result = await ask(db, QUESTION, { provider: fakeProvider(EATING_OUT, words(text)), ...off });
     assert.equal(result.source, 'template', text);
     assert.equal(result.text, TEMPLATE);
-    const explained = await explain(db, { functionName: 'spendingByCategory', resultText: TEMPLATE }, { provider: fakeProvider(words(text)), privateMode: true });
+    const explained = await explain(db, { functionName: 'spendingByCategory', resultText: TEMPLATE }, { provider: fakeProvider(words(text)), privateMode: false });
     assert.equal(explained.source, 'fallback', `explain: ${text}`);
   }
 });
@@ -253,24 +253,24 @@ test('Private mode is treated as on unless it is exactly false', async () => {
 
 // ---- Explain ---------------------------------------------------------------------------------
 
-test('explain sends one result and returns Claude\'s words', async () => {
+test('with Private mode off, explain sends one result and returns Claude\'s words', async () => {
   const db = demoDb();
   const explanation = 'That is the total of every eating out purchase you logged in November 2026.';
   const provider = fakeProvider(words(explanation));
-  const result = await explain(db, { functionName: 'spendingByCategory', resultText: TEMPLATE }, { provider, privateMode: true });
+  const result = await explain(db, { functionName: 'spendingByCategory', resultText: TEMPLATE }, { provider, privateMode: false });
   assert.deepEqual(result, { text: explanation, source: 'claude' });
-  const expected = buildRequest('explain', { functionName: 'spendingByCategory', resultText: TEMPLATE }, { privateMode: true });
+  const expected = buildRequest('explain', { functionName: 'spendingByCategory', resultText: TEMPLATE }, { privateMode: false });
   assert.deepEqual(provider.calls, [{ system: expected.system, prompt: expected.prompt, schema: expected.schema }]);
   const [entry] = listLog(db);
   assert.equal(entry.feature, 'explain');
-  assert.equal(entry.privateMode, true);
+  assert.equal(entry.privateMode, false);
   assert.deepEqual(entry.sent, expected.sent);
 });
 
 test('an explanation with a number the code did not supply is not shown', async () => {
   const db = demoDb();
   for (const text of ['Your $999.00 is a lot.', 'That is about 12% of a typical month.', 'You spent $225 here.']) {
-    const result = await explain(db, { functionName: 'spendingByCategory', resultText: TEMPLATE }, { provider: fakeProvider(words(text)), privateMode: true });
+    const result = await explain(db, { functionName: 'spendingByCategory', resultText: TEMPLATE }, { provider: fakeProvider(words(text)), privateMode: false });
     assert.equal(result.source, 'fallback', text);
     assert.equal(result.text.includes('999'), false);
     assert.equal(amountsIn(result.text).length, 0);
@@ -279,12 +279,22 @@ test('an explanation with a number the code did not supply is not shown', async 
 
 test('explain fails cleanly when Claude is down, and refuses what the allowlist refuses', async () => {
   const db = demoDb();
-  await assert.rejects(explain(db, { functionName: 'spendingByCategory', resultText: TEMPLATE }, { provider: fakeProvider(new AiUnavailableError('offline')), privateMode: true }), AiUnavailableError);
+  await assert.rejects(explain(db, { functionName: 'spendingByCategory', resultText: TEMPLATE }, { provider: fakeProvider(new AiUnavailableError('offline')), privateMode: false }), AiUnavailableError);
   await assert.rejects(explain(db, { functionName: 'spendingByCategory', resultText: TEMPLATE }, { provider: null }), AiUnavailableError);
   const provider = fakeProvider(words('hi'));
-  await assert.rejects(explain(db, { functionName: 'dropTables', resultText: TEMPLATE }, { provider, privateMode: true }), AllowlistError);
-  await assert.rejects(explain(db, { functionName: 'spendingByCategory', resultText: '', extra: 1 }, { provider, privateMode: true }), AllowlistError);
+  await assert.rejects(explain(db, { functionName: 'dropTables', resultText: TEMPLATE }, { provider, privateMode: false }), AllowlistError);
+  await assert.rejects(explain(db, { functionName: 'spendingByCategory', resultText: '', extra: 1 }, { provider, privateMode: false }), AllowlistError);
   assert.equal(provider.calls.length, 0);
+});
+
+test('with Private mode on, or not said, explain sends nothing and logs nothing', async () => {
+  const db = demoDb();
+  const provider = fakeProvider(words('hi'));
+  for (const options of [{ provider, privateMode: true }, { provider }, { provider, privateMode: 'false' }]) {
+    await assert.rejects(explain(db, { functionName: 'spendingByCategory', resultText: TEMPLATE }, options), AllowlistError);
+  }
+  assert.equal(provider.calls.length, 0);
+  assert.deepEqual(listLog(db), []);
 });
 
 // ---- helpers ---------------------------------------------------------------------------------
@@ -365,19 +375,34 @@ test('ask and explain refuse bodies with anything extra', async () => {
   }
 });
 
-test('POST /api/ai/explain returns the explanation, and GET /api/ai/log lists what was sent, newest first', async () => {
+test('POST /api/ai/explain is refused with Private mode on, so nothing reaches Claude', async () => {
+  const provider = fakeProvider(words('That is every eating out purchase in November 2026.'));
+  const app = await startTestApp({ demo: true, ai: provider });
+  try {
+    const res = await app.post('/api/ai/explain', { functionName: 'spendingByCategory', resultText: TEMPLATE });
+    assert.equal(res.status, 400);
+    assert.match(res.json.error, /Private mode/);
+    assert.equal(provider.calls.length, 0);
+    assert.deepEqual(listLog(app.db), []);
+  } finally {
+    await app.close();
+  }
+});
+
+test('POST /api/ai/explain works with Private mode off, and GET /api/ai/log lists what was sent, newest first', async () => {
   const provider = fakeProvider(EATING_OUT, words('That is every eating out purchase in November 2026.'));
   const app = await startTestApp({ demo: true, ai: provider });
   try {
+    await app.patch('/api/settings', { privateMode: false, confirmed: true });
     await app.post('/api/ai/ask', { question: QUESTION });
     const res = await app.post('/api/ai/explain', { functionName: 'spendingByCategory', resultText: TEMPLATE });
     assert.deepEqual(res.json, { text: 'That is every eating out purchase in November 2026.', source: 'claude' });
 
     const log = await app.get('/api/ai/log');
     assert.equal(log.status, 200);
-    assert.deepEqual(log.json.map((e) => e.feature), ['explain', 'ask']);
+    assert.deepEqual(log.json.map((e) => e.feature), ['explain', 'ask-followup', 'ask']);
     assert.deepEqual(Object.keys(log.json[0]).sort(), ['at', 'feature', 'id', 'privateMode', 'provider', 'received', 'sent']);
-    assert.equal(log.json[0].privateMode, true);
+    assert.equal(log.json[0].privateMode, false);
     assert.equal(log.json[0].provider, 'claude');
     assert.deepEqual(Object.keys(log.json[0].sent).sort(), ['prompt', 'schema', 'system']);
   } finally {

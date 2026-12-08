@@ -147,16 +147,18 @@ test('monthly totals have to be formatted money, not raw numbers', () => {
   assert.throws(() => buildRequest('ask-followup', { ...base, monthTotals: [{ month: '2026-11', total: '$841.03', note: 'x' }] }, open), AllowlistError);
 });
 
-test('explain works in both modes and sends just that one result', () => {
-  for (const mode of [priv, open]) {
-    const r = buildRequest('explain', { functionName: 'safeToSpend', resultText: 'You can safely spend $1,445.22 until December 18, 2026.' }, mode);
-    assert.deepEqual(JSON.parse(r.prompt), { functionName: 'safeToSpend', resultText: 'You can safely spend $1,445.22 until December 18, 2026.' });
-    assert.deepEqual(r.schema.required, ['text']);
-  }
+test('explain is refused while Private mode is on: a result holds amounts and dates', () => {
+  assert.throws(() => buildRequest('explain', { functionName: 'safeToSpend', resultText: 'You can safely spend $1,445.22 until December 18, 2026.' }, priv), AllowlistError);
+});
+
+test('with Private mode off, explain sends just that one result', () => {
+  const r = buildRequest('explain', { functionName: 'safeToSpend', resultText: 'You can safely spend $1,445.22 until December 18, 2026.' }, open);
+  assert.deepEqual(JSON.parse(r.prompt), { functionName: 'safeToSpend', resultText: 'You can safely spend $1,445.22 until December 18, 2026.' });
+  assert.deepEqual(r.schema.required, ['text']);
 });
 
 test('the system text tells Claude not to give investment advice or invent numbers', () => {
-  const explain = buildRequest('explain', { functionName: 'safeToSpend', resultText: 'x' }, priv).system.toLowerCase();
+  const explain = buildRequest('explain', { functionName: 'safeToSpend', resultText: 'x' }, open).system.toLowerCase();
   assert.ok(explain.includes('investment'));
   assert.ok(explain.includes('number'));
 });

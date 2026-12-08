@@ -125,6 +125,8 @@ export function buildRequest(feature, input, options) {
   if (!Object.hasOwn(INPUTS, feature)) throw new AllowlistError('Unknown AI feature.');
   if (!options || typeof options.privateMode !== 'boolean') throw new AllowlistError('Say whether Private mode is on.');
   if (feature === 'ask-followup' && options.privateMode) throw new AllowlistError('Follow-ups are only sent when Private mode is off.');
+  // A result holds amounts and dates, which never go out while Private mode is on.
+  if (feature === 'explain' && options.privateMode) throw new AllowlistError('Explain with Claude is only available when Private mode is off.');
 
   const parsed = INPUTS[feature].safeParse(input);
   if (!parsed.success) {
