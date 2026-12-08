@@ -15,7 +15,9 @@ async function render() {
     state = await loadState();
     const month = $('month').value;
     const list = await api('GET', `/api/transactions?month=${month}`);
-    const spent = list.filter((t) => t.kind === 'spend').reduce((sum, t) => sum - t.amountCents, 0);
+    // Swipes are not money, so only accounts kept in dollars count toward "Spent in total".
+    const inDollars = (t) => (state.accounts.find((a) => a.id === t.accountId)?.unit ?? 'usd') === 'usd';
+    const spent = list.filter((t) => t.kind === 'spend' && inDollars(t)).reduce((sum, t) => sum - t.amountCents, 0);
     $('tx-summary').textContent = list.length
       ? `${list.length} item${list.length === 1 ? '' : 's'} this month. Spent in total: ${formatMoney(spent)}.`
       : '';

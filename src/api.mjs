@@ -241,7 +241,8 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
       budgets: db.prepare(`
         SELECT b.category_id AS categoryId, b.limit_cents AS limitCents,
           COALESCE(-(SELECT SUM(t.amount_cents) FROM transactions t
-                     WHERE t.kind = 'spend' AND COALESCE(t.category_id, 'other') = b.category_id AND substr(t.date, 1, 7) = ?), 0) AS spentCents
+                     WHERE t.kind = 'spend' AND COALESCE(t.category_id, 'other') = b.category_id AND substr(t.date, 1, 7) = ?
+                       AND t.account_id IN (SELECT id FROM accounts WHERE unit = 'usd')), 0) AS spentCents
         FROM budgets b ORDER BY b.category_id
       `).all(monthOf(day)).map((r) => ({ ...r })),
       bills: db.prepare('SELECT * FROM bills ORDER BY due_date, id').all().map(billRow),

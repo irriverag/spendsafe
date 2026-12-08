@@ -50,11 +50,13 @@ function paramSchema(key, param, today) {
 
 // Spending with no category counts as "other", everywhere.
 const IN_CATEGORY = "(COALESCE(category_id, 'other') = ?)";
+// Money totals count accounts kept in dollars only: a meal plan counted in swipes is not money.
+const IN_DOLLARS = "account_id IN (SELECT id FROM accounts WHERE unit = 'usd')";
 
 function spentIn(db, month, category = 'all') {
   const row = category === 'all'
-    ? db.prepare("SELECT COALESCE(-SUM(amount_cents), 0) AS cents FROM transactions WHERE kind = 'spend' AND substr(date, 1, 7) = ?").get(month)
-    : db.prepare(`SELECT COALESCE(-SUM(amount_cents), 0) AS cents FROM transactions WHERE kind = 'spend' AND substr(date, 1, 7) = ? AND ${IN_CATEGORY}`).get(month, category);
+    ? db.prepare(`SELECT COALESCE(-SUM(amount_cents), 0) AS cents FROM transactions WHERE kind = 'spend' AND ${IN_DOLLARS} AND substr(date, 1, 7) = ?`).get(month)
+    : db.prepare(`SELECT COALESCE(-SUM(amount_cents), 0) AS cents FROM transactions WHERE kind = 'spend' AND ${IN_DOLLARS} AND substr(date, 1, 7) = ? AND ${IN_CATEGORY}`).get(month, category);
   return row.cents;
 }
 
@@ -70,7 +72,7 @@ const RUN = {
   spendingByMonth(db, { month }) {
     const top = db.prepare(`
       SELECT COALESCE(category_id, 'other') AS category, -SUM(amount_cents) AS totalCents
-      FROM transactions WHERE kind = 'spend' AND substr(date, 1, 7) = ?
+      FROM transactions WHERE kind = 'spend' AND ${IN_DOLLARS} AND substr(date, 1, 7) = ?
       GROUP BY 1 ORDER BY totalCents DESC, category LIMIT 3
     `).all(month);
     return { month, totalCents: spentIn(db, month), top: plain(top) };
@@ -85,7 +87,7 @@ const RUN = {
   topStores(db, { month, limit }) {
     const stores = db.prepare(`
       SELECT store, -SUM(amount_cents) AS totalCents
-      FROM transactions WHERE kind = 'spend' AND substr(date, 1, 7) = ? AND store != ''
+      FROM transactions WHERE kind = 'spend' AND ${IN_DOLLARS} AND substr(date, 1, 7) = ? AND store != ''
       GROUP BY store ORDER BY totalCents DESC, store LIMIT ?
     `).all(month, limit);
     return { month, stores: plain(stores) };
@@ -109,7 +111,7 @@ const RUN = {
   incomeByMonth(db, { month }) {
     const sources = plain(db.prepare(`
       SELECT COALESCE(NULLIF(store, ''), 'Other income') AS name, SUM(amount_cents) AS totalCents
-      FROM transactions WHERE kind = 'income' AND substr(date, 1, 7) = ?
+      FROM transactions WHERE kind = 'income' AND ${IN_DOLLARS} AND substr(date, 1, 7) = ?
       GROUP BY 1 ORDER BY totalCents DESC, name
     `).all(month));
     return { month, totalCents: sources.reduce((sum, s) => sum + s.totalCents, 0), sources };
@@ -124,7 +126,7 @@ const RUN = {
 export function monthTotals(db, today, count = 6) {
   const rows = db.prepare(`
     SELECT substr(date, 1, 7) AS month, -SUM(amount_cents) AS cents
-    FROM transactions WHERE kind = 'spend' AND substr(date, 1, 7) <= ?
+    FROM transactions WHERE kind = 'spend' AND ${IN_DOLLARS} AND substr(date, 1, 7) <= ?
     GROUP BY 1 ORDER BY month DESC LIMIT ?
   `).all(monthOf(today), count);
   return rows.reverse().map((r) => ({ month: r.month, total: formatMoney(r.cents) }));
