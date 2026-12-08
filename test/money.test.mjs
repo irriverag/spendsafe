@@ -36,9 +36,14 @@ test('demo on 2026-12-14', () => {
 });
 
 test('card statement counts once it falls before next income', () => {
-  const s = safeToSpend(db, '2026-12-19'); // horizon 2027-01-01, statement $214.09 due 12-25
-  assert.equal(s.amountCents, 127613);
-  assert.deepEqual(s.bills.map((b) => [b.name, b.amountCents, b.dueDate]), [['Student credit card statement', 21409, '2026-12-25']]);
+  // horizon 2027-01-01, statement $214.09 due 12-25; the $45 bus ticket was due 12-17 and is
+  // still not marked paid in the demo, so it is overdue and counts too
+  const s = safeToSpend(db, '2026-12-19');
+  assert.equal(s.amountCents, 127613 - 4500);
+  assert.deepEqual(s.bills.map((b) => [b.name, b.amountCents, b.dueDate]), [
+    ['Bus ticket home for break', 4500, '2026-12-17'],
+    ['Student credit card statement', 21409, '2026-12-25'],
+  ]);
 });
 
 test('balances match demo', () => {
@@ -85,16 +90,33 @@ test('savings, the meal plan and credit cards are not spendable', () => {
   assert.equal(s.spendableCents, 1500);
 });
 
-test('bills count from today up to, but not including, the next income date', () => {
+test('unpaid bills count up to, but not including, the next income date, overdue ones too', () => {
   const d = fresh({ checking: 10000 });
   addSource(d, 'biweekly', '2026-12-04'); // 12-18
-  addBill(d, 'yesterday', 111, '2026-12-13');
+  addBill(d, 'yesterday', 111, '2026-12-13'); // overdue and still unpaid: the money is still owed
   addBill(d, 'today', 200, '2026-12-14');
   addBill(d, 'before', 300, '2026-12-17');
   addBill(d, 'on-payday', 400, '2026-12-18');
   const s = safeToSpend(d, TODAY);
-  assert.deepEqual(s.bills.map((b) => b.name), ['Bill today', 'Bill before']);
-  assert.equal(s.billsCents, 500);
+  assert.deepEqual(s.bills.map((b) => b.name), ['Bill yesterday', 'Bill today', 'Bill before']);
+  assert.equal(s.billsCents, 611);
+});
+
+test('an overdue bill stops counting once it is marked paid', () => {
+  const d = fresh({ checking: 10000 });
+  addSource(d, 'biweekly', '2026-12-04');
+  addBill(d, 'old', 600, '2026-11-30', 1);
+  assert.equal(safeToSpend(d, TODAY).billsCents, 0);
+});
+
+test('an overdue card statement counts until it is paid', () => {
+  const d = fresh({ checking: 100000 });
+  addSource(d, 'biweekly', '2026-12-04');
+  d.prepare("INSERT INTO accounts (id, name, type, opening_cents, opening_date) VALUES ('card', 'Card', 'credit_card', -25000, '2026-08-17')").run();
+  d.prepare("INSERT INTO card_statements (account_id, close_date, balance_cents, due_date) VALUES ('card', '2026-11-15', 25000, '2026-12-10')").run();
+  assert.deepEqual(safeToSpend(d, TODAY).bills.map((b) => [b.name, b.amountCents]), [['Card statement', 25000]]);
+  d.prepare("INSERT INTO transactions (id, account_id, transfer_account_id, date, amount_cents, store, category_id, note, kind) VALUES ('p', 'checking', 'card', '2026-12-14', 25000, '', NULL, '', 'transfer')").run();
+  assert.deepEqual(safeToSpend(d, TODAY).bills, []);
 });
 
 test('paid bills do not count', () => {

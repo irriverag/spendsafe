@@ -63,18 +63,21 @@ export function statementAmountsDue(db) {
 
 /**
  * Unpaid bills and credit card statements due on or after `from` and before `before`,
- * soonest first. Card statements count on their due date, as bills named "<card> statement".
+ * soonest first. With `from` null there is no start: overdue ones that are still unpaid count too.
+ * Card statements count on their due date, as bills named "<card> statement".
  */
 export function billsDue(db, from, before) {
   const statementDue = statementAmountsDue(db);
+  // '' sorts before every date, so it stands for "no start date".
+  const start = from ?? '';
   const bills = [
     ...db.prepare('SELECT name, amount_cents AS amountCents, due_date AS dueDate FROM bills WHERE paid = 0 AND due_date >= ? AND due_date < ?')
-      .all(from, before),
+      .all(start, before),
     ...db.prepare(`
       SELECT s.id, a.name || ' statement' AS name, s.due_date AS dueDate
       FROM card_statements s JOIN accounts a ON a.id = s.account_id
       WHERE s.due_date >= ? AND s.due_date < ?
-    `).all(from, before)
+    `).all(start, before)
       .map((s) => ({ name: s.name, amountCents: statementDue.get(s.id), dueDate: s.dueDate }))
       .filter((s) => s.amountCents > 0),
   ].map((b) => ({ name: b.name, amountCents: b.amountCents, dueDate: b.dueDate }));
@@ -101,7 +104,7 @@ function unbilledCardCents(db, owedByAccount) {
 }
 
 /**
- * safe to spend = spendable balance − bills due before next income − keep-aside amount.
+ * safe to spend = spendable balance − unpaid bills due before next income (overdue ones too) − keep-aside amount.
  * The amount is not clamped: bills larger than the balance give a negative number.
  */
 export function safeToSpend(db, today) {
@@ -120,7 +123,8 @@ export function safeToSpend(db, today) {
   const noIncomeExpected = next === null;
   const horizonDate = next ? next.date : addDays(today, NO_INCOME_DAYS);
 
-  const bills = billsDue(db, today, horizonDate);
+  // Bills already past due but still unpaid are owed too, so they count along with what is coming up.
+  const bills = billsDue(db, null, horizonDate);
   const billsCents = bills.reduce((sum, b) => sum + b.amountCents, 0);
   const keepAside = keepAsideCents(db);
 

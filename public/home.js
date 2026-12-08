@@ -34,7 +34,7 @@ function renderSafe() {
     h('table', {},
       h('tbody', {},
         row('In checking and cash', formatMoney(s.spendableCents), 'Savings, your meal plan and credit cards are not counted.'),
-        row(`Bills due before ${formatDate(s.horizonDate)}`, takeAway(s.billsCents), bills.length ? '' : 'None right now.'),
+        row(`Bills to pay before ${formatDate(s.horizonDate)}`, takeAway(s.billsCents), bills.length ? '' : 'None right now.'),
         row('Kept aside', takeAway(s.keepAsideCents), 'The cushion you chose in setup. Change it in Settings.'),
         row('Safe to spend', formatMoney(s.amountCents), ''))),
     bills.length ? h('ul', { class: 'plain' }, bills) : null);
