@@ -8,6 +8,8 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "start": "node --no-warnings src/server.mjs",
+    "check": "node --no-warnings src/check.mjs",
     "test": "node --test test/",
     "demo": "node src/demo.mjs data/spendsafe.db",
     "demo:generate": "node scripts/make-demo-data.mjs",

@@ -5,6 +5,7 @@ import { createClaudeProvider } from './claude.mjs';
 export { AiUnavailableError } from './errors.mjs';
 export { buildRequest, AllowlistError } from './allowlist.mjs';
 export { logRequest, listLog } from './log.mjs';
+export { createClaudeProvider };
 
 let provider = null;
 
