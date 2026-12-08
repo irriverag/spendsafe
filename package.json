@@ -9,6 +9,7 @@
   },
   "scripts": {
     "test": "node --test test/",
+    "demo": "node src/demo.mjs data/spendsafe.db",
     "demo:generate": "node scripts/make-demo-data.mjs",
     "prototype:claude": "node --no-warnings scripts/prototype-claude.mjs"
   },
