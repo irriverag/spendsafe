@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up Spendsafe</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">Spendsafe</a>
+</header>
+<main>
+  <h1>Let's set up Spendsafe</h1>
+  <p>A few quick questions so the home screen can tell you how much is safe to spend. Everything stays on this computer. Spendsafe never asks for account or card numbers.</p>
+
+  <form id="setup-form" class="stack">
+    <div id="setup-error" role="alert"></div>
+
+    <fieldset>
+      <legend>1. What should we call you?</legend>
+      <label for="name">Name (optional)</label>
+      <input id="name" name="name" autocomplete="given-name" maxlength="60">
+    </fieldset>
+
+    <fieldset>
+      <legend>2. How do you get money?</legend>
+      <p class="hint">Tick everything that applies. Spendsafe uses it to work out when your next money arrives.</p>
+      <div id="income-sources"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Where do you live?</legend>
+      <label class="choice"><input type="radio" name="housing" value="dorm" checked> In a dorm</label>
+      <label class="choice"><input type="radio" name="housing" value="apartment"> In an apartment or at home</label>
+      <div id="meal-plan-box">
+        <label for="meal-plan">Do you have a meal plan?</label>
+        <select id="meal-plan" name="mealPlan">
+          <option value="dollars">Yes, counted in dining dollars</option>
+          <option value="swipes">Yes, counted in swipes</option>
+          <option value="none">No</option>
+        </select>
+        <label for="meal-balance">What is left on it now? <span class="hint">(dollars, or whole swipes)</span></label>
+        <input id="meal-balance" name="mealPlanBalance" inputmode="decimal" autocomplete="off" placeholder="0">
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. Do you have a credit card?</legend>
+      <label class="choice"><input type="radio" name="card" value="yes"> Yes</label>
+      <label class="choice"><input type="radio" name="card" value="no" checked> No</label>
+      <p class="hint">Card spending counts as a bill when you pay the statement, not on the day you swipe.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. What do you have right now?</legend>
+      <p class="hint">Rough numbers are fine. You can leave any of these empty.</p>
+      <label for="checking">In your checking account</label>
+      <input id="checking" name="checking" inputmode="decimal" autocomplete="off" placeholder="0.00">
+      <label for="cash">In cash</label>
+      <input id="cash" name="cash" inputmode="decimal" autocomplete="off" placeholder="0.00">
+      <label for="savings">In savings</label>
+      <input id="savings" name="savings" inputmode="decimal" autocomplete="off" placeholder="0.00">
+    </fieldset>
+
+    <fieldset>
+      <legend>6. Want to keep some money aside?</legend>
+      <label for="keep-aside">Keep-aside amount <span class="hint">(a cushion Spendsafe takes off the safe-to-spend number)</span></label>
+      <input id="keep-aside" name="keepAside" inputmode="decimal" autocomplete="off" value="0">
+    </fieldset>
+
+    <div class="row">
+      <button type="submit" class="primary">Finish setup</button>
+      <button type="button" id="demo-button">Try the demo semester instead</button>
+    </div>
+  </form>
+</main>
+<script type="module" src="/setup.js"></script>
+</body>
+</html>

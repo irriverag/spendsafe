@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings - Spendsafe</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">Spendsafe</a>
+  <nav aria-label="Main">
+    <a href="/">Home</a>
+    <a href="/transactions.html">Transactions</a>
+    <a href="/budgets.html">Budgets</a>
+    <a href="/settings.html">Settings</a>
+  </nav>
+  <button type="button" class="primary" id="quick-add-open">Add <kbd>n</kbd></button>
+</header>
+<main>
+  <h1>Settings</h1>
+  <div id="page-error"></div>
+
+  <section class="card" aria-labelledby="keep-title">
+    <h2 id="keep-title">Keep-aside amount</h2>
+    <p class="hint">A cushion Spendsafe takes off your safe-to-spend number.</p>
+    <form id="keep-form" class="row">
+      <label for="keep-aside" class="sr-only">Keep-aside amount</label>
+      <input id="keep-aside" inputmode="decimal" autocomplete="off">
+      <button type="submit">Save</button>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="private-title">
+    <h2 id="private-title">Private mode</h2>
+    <p>While Private mode is on, the AI helper only sees your questions and store names. It never sees amounts, dates, balances, account names or notes.</p>
+    <label class="choice" for="private-mode"><input type="checkbox" id="private-mode"> Private mode is on</label>
+    <p class="hint" id="private-hint"></p>
+  </section>
+
+  <section class="card" aria-labelledby="sent-title">
+    <h2 id="sent-title">What was sent</h2>
+    <p class="hint">Every request made to Claude, in every mode, newest first.</p>
+    <div id="sent-list"></div>
+  </section>
+
+  <section class="card" aria-labelledby="data-title">
+    <h2 id="data-title">Your data</h2>
+    <p>Everything lives in one file on this computer. You own it.</p>
+    <div class="row">
+      <a class="button" id="backup-link" href="/api/backup" download>Download a backup</a>
+      <label class="button" for="restore-file">Restore from a backup</label>
+      <input type="file" id="restore-file" accept="application/json,.json" class="sr-only">
+    </div>
+    <div id="data-message"></div>
+    <h3>Start over</h3>
+    <div class="row">
+      <button type="button" id="demo-load">Load the demo semester</button>
+      <button type="button" id="delete-all">Delete all my data</button>
+    </div>
+  </section>
+
+  <dialog id="private-dialog" aria-labelledby="private-dialog-title">
+    <h2 id="private-dialog-title">Turn off Private mode?</h2>
+    <p>With Private mode off, Claude will also see:</p>
+    <ul>
+      <li>the answer to each Ask your money question (for example, "$214.50 on food in November")</li>
+      <li>your monthly totals</li>
+    </ul>
+    <p>It will never see, in any mode: account numbers, the notes you write on transactions, or your full transaction history.</p>
+    <p class="hint">You can turn Private mode back on at any time. Every request is listed under What was sent.</p>
+    <div class="row">
+      <button type="button" class="primary" id="private-keep">Keep Private mode on</button>
+      <button type="button" id="private-off">Turn it off</button>
+    </div>
+  </dialog>
+</main>
+<script type="module" src="/settings.js"></script>
+</body>
+</html>

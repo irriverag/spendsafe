@@ -100,6 +100,7 @@ function typedSettings(db) {
     studentName: raw.studentName ?? '',
   };
 }
+export const isSetupDone = (db) => typedSettings(db).setupDone;
 const saveSetting = (db, key, value) => db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(key, String(value));
 
 // ---- Transactions ----------------------------------------------------------------------
@@ -223,6 +224,8 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
     const day = today();
     const settings = typedSettings(db);
     res.json({
+      today: day,
+      categories,
       accounts: db.prepare('SELECT * FROM accounts ORDER BY rowid').all().map(accountRow),
       balances: balances(db),
       safeToSpend: safeToSpend(db, day),

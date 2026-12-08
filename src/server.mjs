@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb } from './db.mjs';
 import { todayLocal } from './dates.mjs';
-import { createApi, errorHandler } from './api.mjs';
+import { createApi, errorHandler, isSetupDone } from './api.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = join(ROOT, 'public');
@@ -60,6 +60,8 @@ export function createApp({ db, port = 0, ai = null, today = () => todayLocal() 
   app.use(jsonOnly);
   app.use(express.json({ limit: '25mb' }));
   app.use('/api', createApi({ db, ai, today }));
+  // Until the first-run questions are answered, the home page is the setup page.
+  app.get(['/', '/index.html'], (req, res, next) => (isSetupDone(db) ? next() : res.redirect('/setup.html')));
   app.use(express.static(PUBLIC_DIR));
   app.use(errorHandler);
   return app;

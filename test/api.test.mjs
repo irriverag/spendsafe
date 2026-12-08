@@ -22,6 +22,10 @@ describe('state', () => {
     assert.equal(s.settings.privateMode, true);
     assert.equal(s.settings.keepAsideCents, 5000);
     assert.equal(s.ai, 'off');
+    assert.equal(s.today, '2026-12-14');
+    assert.equal(s.categories.spending.length, 17);
+    assert.equal(s.categories.income.length, 4);
+    assert.deepEqual(Object.keys(s.categories.spending[0]).sort(), ['group', 'id', 'name']);
     assert.deepEqual(Object.keys(s.accounts[0]).sort(), ['id', 'name', 'openingCents', 'openingDate', 'type', 'unit']);
   });
 

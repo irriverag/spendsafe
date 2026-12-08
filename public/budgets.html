@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Budgets and bills - Spendsafe</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">Spendsafe</a>
+  <nav aria-label="Main">
+    <a href="/">Home</a>
+    <a href="/transactions.html">Transactions</a>
+    <a href="/budgets.html">Budgets</a>
+    <a href="/settings.html">Settings</a>
+  </nav>
+  <button type="button" class="primary" id="quick-add-open">Add <kbd>n</kbd></button>
+</header>
+<main>
+  <h1>Budgets and bills</h1>
+  <div id="page-error"></div>
+
+  <section class="card" aria-labelledby="limits-title">
+    <h2 id="limits-title">Monthly limits</h2>
+    <p class="hint">A budget is how much you plan to spend on something each month. Card purchases count on the day you make them.</p>
+    <table>
+      <thead><tr><th>Category</th><th class="num">Spent this month</th><th>Monthly limit</th></tr></thead>
+      <tbody id="limits-body"></tbody>
+    </table>
+  </section>
+
+  <section class="card" aria-labelledby="bills-title">
+    <h2 id="bills-title">Bills</h2>
+    <p class="hint">Bills you know are coming, like rent or a phone plan. Safe to spend sets aside the ones due before your next money arrives.</p>
+    <div id="bills-list"></div>
+    <form id="bill-form" class="stack">
+      <h3>Add a bill</h3>
+      <div id="bill-fields"></div>
+      <div id="bill-error"></div>
+      <button type="submit" class="primary">Add bill</button>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="money-title">
+    <h2 id="money-title">Money coming</h2>
+    <p class="hint">Tell Spendsafe when money arrives so it knows how long your safe-to-spend number has to last.</p>
+    <form id="expected-form" class="stack">
+      <h3>Money I expect on a certain day</h3>
+      <div id="expected-fields"></div>
+      <div id="expected-error"></div>
+      <button type="submit" class="primary">Add expected money</button>
+    </form>
+    <form id="source-form" class="stack">
+      <h3>A regular paycheck or allowance</h3>
+      <div id="source-fields"></div>
+      <div id="source-error"></div>
+      <button type="submit" class="primary">Save schedule</button>
+    </form>
+  </section>
+
+  <section class="card" id="statement-card" aria-labelledby="statement-title" hidden>
+    <h2 id="statement-title">Credit card statement</h2>
+    <p class="hint">When your card statement arrives, enter its balance and due date. It becomes a bill on the due date.</p>
+    <form id="statement-form" class="stack">
+      <div id="statement-fields"></div>
+      <div id="statement-error"></div>
+      <button type="submit" class="primary">Add statement</button>
+    </form>
+  </section>
+</main>
+<script type="module" src="/budgets.js"></script>
+</body>
+</html>
