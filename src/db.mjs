@@ -102,6 +102,28 @@ export function openDb(file = ':memory:') {
   return db;
 }
 
+const open = new WeakSet(); // databases that are inside a transaction right now
+
+/**
+ * Run `work` inside one transaction: everything is saved, or nothing is.
+ * Called from inside another transaction it just runs, and the outer one decides.
+ */
+export function inTransaction(db, work) {
+  if (open.has(db)) return work();
+  db.exec('BEGIN');
+  open.add(db);
+  try {
+    const result = work();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  } finally {
+    open.delete(db);
+  }
+}
+
 function migrate(db) {
   const current = db.prepare('PRAGMA user_version').get().user_version;
   for (let version = current; version < MIGRATIONS.length; version++) {

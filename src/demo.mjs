@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openDb } from './db.mjs';
+import { openDb, inTransaction } from './db.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -67,17 +67,6 @@ export function loadDemo(db, demo) {
 
 function deleteEverything(db) {
   for (const table of CLEAR_ORDER) db.exec(`DELETE FROM ${table}`);
-}
-
-function inTransaction(db, work) {
-  db.exec('BEGIN');
-  try {
-    work();
-    db.exec('COMMIT');
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

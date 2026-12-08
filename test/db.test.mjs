@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openDb } from '../src/db.mjs';
+import { openDb, inTransaction } from '../src/db.mjs';
 
 const TABLES = [
   'accounts', 'ai_log', 'bills', 'budgets', 'card_statements',
@@ -45,6 +45,22 @@ test('a meal plan can be counted in swipes', () => {
   assert.equal(db.prepare("SELECT unit FROM accounts WHERE id = 'meals'").get().unit, 'swipes');
   addAccount(db);
   assert.equal(db.prepare("SELECT unit FROM accounts WHERE id = 'checking'").get().unit, 'usd');
+});
+
+test('inTransaction can be nested, and a failure undoes everything', () => {
+  const db = openDb();
+  const names = () => db.prepare('SELECT COUNT(*) AS n FROM accounts').get().n;
+  const add = (id) => db.prepare("INSERT INTO accounts (id, name, type, opening_cents, opening_date) VALUES (?, 'A', 'cash', 0, '2026-08-17')").run(id);
+  inTransaction(db, () => { add('one'); inTransaction(db, () => add('two')); });
+  assert.equal(names(), 2);
+  assert.throws(() => inTransaction(db, () => {
+    add('three');
+    inTransaction(db, () => add('four'));
+    throw new Error('boom');
+  }), /boom/);
+  assert.equal(names(), 2);
+  inTransaction(db, () => add('five')); // still usable afterwards
+  assert.equal(names(), 3);
 });
 
 test('opening the same file twice keeps the schema and the data', async () => {

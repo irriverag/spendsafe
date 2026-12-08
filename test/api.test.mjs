@@ -1,0 +1,384 @@
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { startTestApp } from './support/app.mjs';
+
+const count = (app, table) => app.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
+const rowOf = (app, id) => app.db.prepare('SELECT * FROM transactions WHERE id = ?').get(id);
+const state = async (app) => (await app.get('/api/state')).json;
+
+describe('state', () => {
+  let app;
+  before(async () => { app = await startTestApp({ demo: true }); });
+  after(() => app.close());
+
+  test('GET /api/state returns everything the home page needs', async () => {
+    const s = await state(app);
+    assert.equal(s.setupDone, true);
+    assert.equal(s.accounts.length, 5);
+    assert.equal(s.safeToSpend.amountCents, 144522);
+    assert.equal(s.safeToSpend.unbilledCardCents, 10631);
+    assert.equal(s.balances.checking, 153938);
+    assert.equal(s.budgets.length, 6);
+    assert.equal(s.settings.privateMode, true);
+    assert.equal(s.settings.keepAsideCents, 5000);
+    assert.equal(s.ai, 'off');
+    assert.deepEqual(Object.keys(s.accounts[0]).sort(), ['id', 'name', 'openingCents', 'openingDate', 'type', 'unit']);
+  });
+
+  test('budget spending is this month, spend only, counted on the day of purchase', async () => {
+    const s = await state(app);
+    const sql = app.db.prepare("SELECT -SUM(amount_cents) AS spent FROM transactions WHERE kind = 'spend' AND category_id = ? AND date LIKE '2026-12-%'");
+    for (const b of s.budgets) {
+      assert.equal(b.spentCents, sql.get(b.categoryId).spent ?? 0, b.categoryId);
+      assert.equal(Number.isInteger(b.spentCents), true);
+    }
+  });
+});
+
+describe('transactions', () => {
+  let app;
+  before(async () => { app = await startTestApp({ demo: true }); });
+  after(() => app.close());
+
+  test('GET ?month lists only that month, newest first', async () => {
+    const res = await app.get('/api/transactions?month=2026-11');
+    assert.equal(res.status, 200);
+    const expected = app.db.prepare("SELECT COUNT(*) AS n FROM transactions WHERE date LIKE '2026-11-%'").get().n;
+    assert.equal(res.json.length, expected);
+    assert.ok(res.json.every((t) => t.date.startsWith('2026-11')));
+    const dates = res.json.map((t) => t.date);
+    assert.deepEqual(dates, [...dates].sort().reverse());
+    assert.deepEqual(Object.keys(res.json[0]).sort(), ['accountId', 'amountCents', 'categoryId', 'date', 'id', 'kind', 'note', 'store', 'transferAccountId']);
+  });
+
+  test('a bad month is a 400', async () => {
+    assert.equal((await app.get('/api/transactions?month=November')).status, 400);
+  });
+
+  test('a typed spend is stored as negative exact cents', async () => {
+    const res = await app.post('/api/transactions', { kind: 'spend', accountId: 'checking', amount: '12.5', store: '  Bean There Coffee ', categoryId: 'coffee-snacks', note: 'with Sam', date: '2026-12-13' });
+    assert.equal(res.status, 201);
+    const row = rowOf(app, res.json.id);
+    assert.equal(row.amount_cents, -1250);
+    assert.equal(row.store, 'Bean There Coffee');
+    assert.equal(row.note, 'with Sam');
+    assert.equal(row.category_id, 'coffee-snacks');
+  });
+
+  test('amountCents works too and the sign still comes from the kind', async () => {
+    const spend = await app.post('/api/transactions', { kind: 'spend', accountId: 'checking', amountCents: 1250 });
+    const income = await app.post('/api/transactions', { kind: 'income', accountId: 'checking', amountCents: 5000, categoryId: 'paycheck' });
+    assert.equal(rowOf(app, spend.json.id).amount_cents, -1250);
+    assert.equal(rowOf(app, income.json.id).amount_cents, 5000);
+  });
+
+  test('a purchase with no date gets today in local time', async () => {
+    const res = await app.post('/api/transactions', { kind: 'spend', accountId: 'cash', amount: '3' });
+    assert.equal(rowOf(app, res.json.id).date, '2026-12-14');
+  });
+
+  test('bad amounts are a clear 400 and save nothing', async () => {
+    const before = count(app, 'transactions');
+    for (const amount of ['12.345', 'abc', '-3', '0', '', '1e3']) {
+      const res = await app.post('/api/transactions', { kind: 'spend', accountId: 'checking', amount });
+      assert.equal(res.status, 400, amount);
+      assert.equal(typeof res.json.error, 'string');
+    }
+    for (const body of [{ kind: 'spend', accountId: 'checking' }, { kind: 'spend', accountId: 'checking', amountCents: 12.5 }, { kind: 'spend', accountId: 'checking', amountCents: 0 }, { kind: 'spend', accountId: 'checking', amountCents: -5 }, { kind: 'spend', accountId: 'checking', amount: '5', amountCents: 500 }]) {
+      assert.equal((await app.post('/api/transactions', body)).status, 400, JSON.stringify(body));
+    }
+    assert.equal(count(app, 'transactions'), before);
+  });
+
+  test('an unknown account, kind, date or category is a 400', async () => {
+    const base = { kind: 'spend', accountId: 'checking', amount: '5' };
+    for (const bad of [{ accountId: 'nope' }, { kind: 'gift' }, { date: '2026-02-30' }, { date: '12/14/2026' }, { categoryId: 'not-a-category' }, { categoryId: 'paycheck' }]) {
+      assert.equal((await app.post('/api/transactions', { ...base, ...bad })).status, 400, JSON.stringify(bad));
+    }
+    assert.equal((await app.post('/api/transactions', { kind: 'income', accountId: 'checking', amount: '5', categoryId: 'groceries' })).status, 400);
+  });
+
+  test('a transfer needs a different second account, a positive amount and no category', async () => {
+    const ok = await app.post('/api/transactions', { kind: 'transfer', accountId: 'checking', transferAccountId: 'savings', amount: '20' });
+    assert.equal(ok.status, 201);
+    assert.equal(rowOf(app, ok.json.id).amount_cents, 2000);
+    const t = { kind: 'transfer', accountId: 'checking', amount: '20' };
+    assert.equal((await app.post('/api/transactions', t)).status, 400);
+    assert.equal((await app.post('/api/transactions', { ...t, transferAccountId: 'checking' })).status, 400);
+    assert.equal((await app.post('/api/transactions', { ...t, transferAccountId: 'nope' })).status, 400);
+    assert.equal((await app.post('/api/transactions', { ...t, transferAccountId: 'savings', categoryId: 'groceries' })).status, 400);
+    assert.equal((await app.post('/api/transactions', { kind: 'spend', accountId: 'checking', transferAccountId: 'savings', amount: '5' })).status, 400);
+  });
+
+  test('a swipes account takes whole swipes, not dollars', async () => {
+    const account = await app.post('/api/accounts', { name: 'Swipes', type: 'meal_plan', unit: 'swipes', opening: '120' });
+    assert.equal(account.status, 201);
+    const row = app.db.prepare('SELECT opening_cents, unit FROM accounts WHERE id = ?').get(account.json.id);
+    assert.deepEqual({ ...row }, { opening_cents: 120, unit: 'swipes' });
+    const ok = await app.post('/api/transactions', { kind: 'spend', accountId: account.json.id, amount: '1' });
+    assert.equal(rowOf(app, ok.json.id).amount_cents, -1);
+    assert.equal((await app.post('/api/transactions', { kind: 'spend', accountId: account.json.id, amount: '1.5' })).status, 400);
+  });
+
+  test('PATCH edits a transaction and keeps the sign rules', async () => {
+    const made = await app.post('/api/transactions', { kind: 'spend', accountId: 'checking', amount: '10', store: 'Shop' });
+    const id = made.json.id;
+    assert.equal((await app.patch(`/api/transactions/${id}`, { amount: '20' })).status, 200);
+    assert.equal(rowOf(app, id).amount_cents, -2000);
+    assert.equal((await app.patch(`/api/transactions/${id}`, { kind: 'income', categoryId: 'other-income' })).status, 200);
+    assert.equal(rowOf(app, id).amount_cents, 2000);
+    assert.equal((await app.patch(`/api/transactions/${id}`, { store: 'New name', note: 'hi' })).status, 200);
+    assert.equal(rowOf(app, id).store, 'New name');
+  });
+
+  test('a bad PATCH changes nothing; unknown ids are 404', async () => {
+    const made = await app.post('/api/transactions', { kind: 'spend', accountId: 'checking', amount: '10' });
+    const id = made.json.id;
+    assert.equal((await app.patch(`/api/transactions/${id}`, { amount: '1.234' })).status, 400);
+    assert.equal(rowOf(app, id).amount_cents, -1000);
+    assert.equal((await app.patch('/api/transactions/nope', { amount: '5' })).status, 404);
+    assert.equal((await app.del('/api/transactions/nope')).status, 404);
+  });
+
+  test('DELETE removes a transaction', async () => {
+    const made = await app.post('/api/transactions', { kind: 'spend', accountId: 'checking', amount: '10' });
+    assert.equal((await app.del(`/api/transactions/${made.json.id}`)).status, 200);
+    assert.equal(rowOf(app, made.json.id), undefined);
+  });
+});
+
+describe('accounts', () => {
+  let app;
+  before(async () => { app = await startTestApp({ demo: true }); });
+  after(() => app.close());
+
+  test('a credit card opening amount is what is owed, so it is stored negative', async () => {
+    const card = await app.post('/api/accounts', { name: 'Second card', type: 'credit_card', opening: '40' });
+    const checking = await app.post('/api/accounts', { name: 'Credit union', type: 'checking', opening: '100.50' });
+    assert.equal(app.db.prepare('SELECT opening_cents FROM accounts WHERE id = ?').get(card.json.id).opening_cents, -4000);
+    assert.equal(app.db.prepare('SELECT opening_cents FROM accounts WHERE id = ?').get(checking.json.id).opening_cents, 10050);
+    const s = await state(app);
+    assert.equal(s.balances[checking.json.id], 10050);
+  });
+
+  test('accounts need a name and a real type', async () => {
+    assert.equal((await app.post('/api/accounts', { name: '', type: 'checking' })).status, 400);
+    assert.equal((await app.post('/api/accounts', { name: 'X', type: 'brokerage' })).status, 400);
+    assert.equal((await app.post('/api/accounts', { name: 'X', type: 'checking', unit: 'swipes' })).status, 400);
+  });
+});
+
+describe('budgets, bills, income and statements', () => {
+  let app;
+  before(async () => { app = await startTestApp({ demo: true }); });
+  after(() => app.close());
+
+  test('a budget is saved per spending category and can be changed', async () => {
+    assert.equal((await app.post('/api/budgets', { categoryId: 'groceries', limit: '175' })).status, 200);
+    assert.equal((await state(app)).budgets.find((b) => b.categoryId === 'groceries').limitCents, 17500);
+    assert.equal((await app.post('/api/budgets', { categoryId: 'clothing', limit: '40' })).status, 200);
+    assert.equal((await state(app)).budgets.length, 7);
+    assert.equal((await app.post('/api/budgets', { categoryId: 'paycheck', limit: '40' })).status, 400);
+    assert.equal((await app.post('/api/budgets', { categoryId: 'nope', limit: '40' })).status, 400);
+    assert.equal((await app.post('/api/budgets', { categoryId: 'gifts', limit: '0' })).status, 400);
+  });
+
+  test('marking a bill paid takes it out of safe to spend', async () => {
+    assert.equal((await state(app)).safeToSpend.amountCents, 144522);
+    assert.equal((await app.patch('/api/bills/bus-home', { paid: true })).status, 200);
+    assert.equal((await state(app)).safeToSpend.amountCents, 149022);
+    assert.equal((await app.patch('/api/bills/nope', { paid: true })).status, 404);
+  });
+
+  test('a new bill before next income lowers safe to spend', async () => {
+    const before = (await state(app)).safeToSpend.amountCents;
+    const res = await app.post('/api/bills', { name: 'Parking pass', amount: '30', dueDate: '2026-12-16' });
+    assert.equal(res.status, 201);
+    assert.equal((await state(app)).safeToSpend.amountCents, before - 3000);
+    assert.equal((await app.post('/api/bills', { name: 'Bad', amount: '12.345', dueDate: '2026-12-16' })).status, 400);
+    assert.equal((await app.post('/api/bills', { name: 'Bad', amount: '5', dueDate: 'soon' })).status, 400);
+  });
+
+  test('hand-entered money sooner than payday moves the horizon', async () => {
+    const res = await app.post('/api/expected-income', { date: '2026-12-15', amount: '60', accountId: 'checking', note: 'Birthday money' });
+    assert.equal(res.status, 201);
+    assert.equal((await state(app)).safeToSpend.horizonDate, '2026-12-15');
+  });
+
+  test('an income source needs a schedule and a last payday', async () => {
+    const ok = await app.post('/api/income-sources', { name: 'Tutoring', categoryId: 'paycheck', accountId: 'checking', schedule: 'weekly', lastPaid: '2026-12-12', typical: '45' });
+    assert.equal(ok.status, 201);
+    assert.equal((await state(app)).safeToSpend.horizonDate, '2026-12-15'); // the hand-entered money is still sooner
+    assert.equal((await app.post('/api/income-sources', { name: 'X', schedule: 'daily', lastPaid: '2026-12-12' })).status, 400);
+    assert.equal((await app.post('/api/income-sources', { name: 'X', schedule: 'weekly' })).status, 400);
+  });
+
+  test('a card statement becomes a bill and shrinks the unbilled line', async () => {
+    const before = await state(app);
+    const res = await app.post('/api/card-statements', { accountId: 'card', closeDate: '2026-12-12', balance: '300', dueDate: '2026-12-14' });
+    assert.equal(res.status, 201);
+    const after = await state(app);
+    assert.equal(after.safeToSpend.unbilledCardCents, 32040 - 30000);
+    assert.equal(after.safeToSpend.billsCents, before.safeToSpend.billsCents + 30000);
+    assert.equal((await app.post('/api/card-statements', { accountId: 'checking', balance: '5', dueDate: '2026-12-20' })).status, 400);
+  });
+});
+
+describe('settings', () => {
+  let app;
+  before(async () => { app = await startTestApp({ demo: true }); });
+  after(() => app.close());
+
+  test('Private mode is on by default, even with nothing saved', async () => {
+    const empty = await startTestApp();
+    try {
+      assert.equal((await empty.get('/api/settings')).json.privateMode, true);
+    } finally {
+      await empty.close();
+    }
+  });
+
+  test('turning Private mode off needs the student to confirm', async () => {
+    assert.equal((await app.patch('/api/settings', { privateMode: false })).status, 400);
+    assert.equal((await app.get('/api/settings')).json.privateMode, true);
+    assert.equal((await app.patch('/api/settings', { privateMode: false, confirmed: true })).status, 200);
+    assert.equal((await app.get('/api/settings')).json.privateMode, false);
+    assert.equal((await app.patch('/api/settings', { privateMode: true })).status, 200);
+    assert.equal((await app.get('/api/settings')).json.privateMode, true);
+  });
+
+  test('keep-aside is typed money and changes safe to spend', async () => {
+    assert.equal((await app.patch('/api/settings', { keepAside: '75' })).status, 200);
+    const s = await state(app);
+    assert.equal(s.settings.keepAsideCents, 7500);
+    assert.equal(s.safeToSpend.amountCents, 154022 - 4500 - 7500);
+    assert.equal((await app.patch('/api/settings', { keepAside: '-5' })).status, 400);
+  });
+
+  test('unknown settings are refused', async () => {
+    assert.equal((await app.patch('/api/settings', { setupDone: false })).status, 400);
+    assert.equal((await app.patch('/api/settings', { anything: 1 })).status, 400);
+  });
+});
+
+describe('setup, demo, delete and backup', () => {
+  test('setup builds starter accounts, budgets and income, once', async () => {
+    const app = await startTestApp();
+    try {
+      assert.equal((await state(app)).setupDone, false);
+      const body = {
+        studentName: 'Sam', housing: 'dorm', mealPlan: 'swipes', mealPlanBalance: '120', hasCreditCard: true, keepAside: '50', checking: '420', cash: '20',
+        income: [{ source: 'paycheck', schedule: 'biweekly', lastPaid: '2026-12-04', amount: '280' }, { source: 'family', schedule: 'none' }],
+      };
+      const res = await app.post('/api/setup', body);
+      assert.equal(res.status, 200);
+      const s = await state(app);
+      assert.equal(s.setupDone, true);
+      assert.deepEqual(s.accounts.map((a) => a.type).sort(), ['cash', 'checking', 'credit_card', 'meal_plan', 'savings']);
+      assert.equal(s.accounts.find((a) => a.type === 'meal_plan').unit, 'swipes');
+      assert.equal(s.balances[s.accounts.find((a) => a.type === 'checking').id], 42000);
+      assert.equal(s.settings.keepAsideCents, 5000);
+      assert.equal(count(app, 'income_sources'), 1);
+      assert.ok(s.budgets.length > 0);
+      assert.equal(s.safeToSpend.horizonDate, '2026-12-18');
+      assert.equal((await app.post('/api/setup', body)).status, 409);
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('an apartment with no card and no set schedule', async () => {
+    const app = await startTestApp();
+    try {
+      const res = await app.post('/api/setup', { housing: 'apartment', hasCreditCard: false, income: [{ source: 'aid-refund', schedule: 'none' }] });
+      assert.equal(res.status, 200);
+      const s = await state(app);
+      assert.deepEqual(s.accounts.map((a) => a.type).sort(), ['cash', 'checking', 'savings']);
+      assert.equal(s.safeToSpend.noIncomeExpected, true);
+      assert.equal(s.settings.keepAsideCents, 0);
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('setup refuses a schedule with no last payday', async () => {
+    const app = await startTestApp();
+    try {
+      const res = await app.post('/api/setup', { housing: 'dorm', hasCreditCard: false, income: [{ source: 'paycheck', schedule: 'weekly' }] });
+      assert.equal(res.status, 400);
+      assert.equal(count(app, 'accounts'), 0);
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('loading the demo over real data needs confirmation; into an empty database it does not', async () => {
+    const app = await startTestApp();
+    try {
+      assert.equal((await app.post('/api/demo/load', {})).status, 200);
+      assert.equal(count(app, 'transactions'), 184);
+      assert.equal((await app.post('/api/demo/load', {})).status, 409);
+      assert.equal(count(app, 'transactions'), 184);
+      assert.equal((await app.post('/api/demo/load', { confirm: true })).status, 200);
+      assert.equal(count(app, 'transactions'), 184);
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('delete all my data needs confirmation, then leaves nothing behind', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      app.db.prepare("INSERT INTO category_rules (store_key, category_id) VALUES ('shop', 'other')").run();
+      assert.equal((await app.post('/api/data/delete-all', {})).status, 400);
+      assert.equal(count(app, 'transactions'), 184);
+      assert.equal((await app.post('/api/data/delete-all', { confirm: true })).status, 200);
+      for (const table of ['transactions', 'accounts', 'settings', 'category_rules', 'ai_log', 'budgets']) assert.equal(count(app, table), 0, table);
+      assert.equal((await state(app)).setupDone, false);
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('backup then restore brings every table back', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      app.db.prepare("INSERT INTO category_rules (store_key, category_id) VALUES ('shop', 'other')").run();
+      const backup = await app.get('/api/backup');
+      assert.equal(backup.status, 200);
+      assert.match(backup.headers.get('content-disposition'), /attachment; filename="spendsafe-backup-\d{4}-\d{2}-\d{2}\.json"/);
+      assert.equal(backup.json.tables.transactions.length, 184);
+      await app.post('/api/data/delete-all', { confirm: true });
+      assert.equal(count(app, 'transactions'), 0);
+      const restored = await app.post('/api/restore', backup.json);
+      assert.equal(restored.status, 200);
+      assert.equal(count(app, 'transactions'), 184);
+      assert.equal(count(app, 'category_rules'), 1);
+      assert.equal((await state(app)).safeToSpend.amountCents, 144522);
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('a restore that is not a Spendsafe backup, or has a bad row, changes nothing', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      const backup = (await app.get('/api/backup')).json;
+      assert.equal((await app.post('/api/restore', {})).status, 400);
+      assert.equal((await app.post('/api/restore', { app: 'other', version: 1, tables: {} })).status, 400);
+      const floaty = structuredClone(backup);
+      floaty.tables.transactions[0].amount_cents = 12.5;
+      assert.equal((await app.post('/api/restore', floaty)).status, 400);
+      const alien = structuredClone(backup);
+      alien.tables.accounts[0].password = 'x';
+      assert.equal((await app.post('/api/restore', alien)).status, 400);
+      const orphan = structuredClone(backup);
+      orphan.tables.transactions[0].account_id = 'nope';
+      assert.equal((await app.post('/api/restore', orphan)).status, 400);
+      assert.equal(count(app, 'transactions'), 184);
+      assert.equal(count(app, 'accounts'), 5);
+    } finally {
+      await app.close();
+    }
+  });
+});
