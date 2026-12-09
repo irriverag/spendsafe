@@ -380,8 +380,10 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
     if (account.type !== 'credit_card') throw bad('Statements belong to a credit card.');
     const balance = resolveCents(body, 'balance', { positive: false });
     if (balance === undefined) throw bad('Enter the statement balance.');
+    // Never filled in for the student: card payments after this date pay the statement down.
+    if (!body.closeDate) throw bad('Enter the closing date from your statement.');
     const result = db.prepare('INSERT INTO card_statements (account_id, close_date, balance_cents, due_date) VALUES (?, ?, ?, ?)')
-      .run(body.accountId, body.closeDate ?? today(), balance, body.dueDate);
+      .run(body.accountId, body.closeDate, balance, body.dueDate);
     res.status(201).json({ id: Number(result.lastInsertRowid) });
   });
 

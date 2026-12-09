@@ -51,7 +51,7 @@ safe to spend = spendable balance − unpaid bills due before next income − ke
 - **Several sources:** the next income is the soonest one, from any source, strictly after today.
 - **Nothing expected:** count bills over the next 30 days and add the note "No money is expected, so this has to last."
 - **Bills:** unpaid bills (entered by hand) and credit card statements. A bill counts if it is still unpaid and its due date is before the next income date. Overdue bills count too: the money is still owed until the bill is marked paid.
-- **Credit cards:** card spending counts when the bill is paid. The statement balance (entered by hand, with its due date) becomes a bill on its due date. A payment to the card (a transfer into it) made after the statement closed pays that statement down, oldest statement first, so paying early never counts twice.
+- **Credit cards:** card spending counts when the bill is paid. The statement balance (entered by hand, with its due date and closing date) becomes a bill on its due date. The closing date is required: the app never guesses it. A payment to the card (a transfer into it) made after the statement closed pays that statement down, oldest statement first, so paying early never counts twice.
 - **Card purchases in budgets:** category budgets count each card purchase on the day it was made.
 - **Unbilled card spending:** under the headline, show "Card spending not on a bill yet: $X", where X = what is owed on the card minus what is still due on the latest statement, never below $0.
 - **Keep-aside amount:** one number from setup, default $0.

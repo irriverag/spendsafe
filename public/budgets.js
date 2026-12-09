@@ -70,12 +70,10 @@ function buildForms() {
       field('Which card?', accountSelect('st-account', ['credit_card'])),
       field('Statement balance', input('st-balance', { required: true, inputmode: 'decimal', placeholder: '214.09' })),
       field('Due date', input('st-due', { type: 'date', required: true })),
-      field('Closing date (optional)', input('st-close', { type: 'date' })));
-    wire('statement-form', 'statement-error', '/api/card-statements', () => {
-      const body = { accountId: $('st-account').value, balance: $('st-balance').value, dueDate: $('st-due').value };
-      if ($('st-close').value) body.closeDate = $('st-close').value;
-      return body;
-    });
+      field('Closing date', input('st-close', { type: 'date', required: true })));
+    wire('statement-form', 'statement-error', '/api/card-statements', () => ({
+      accountId: $('st-account').value, balance: $('st-balance').value, dueDate: $('st-due').value, closeDate: $('st-close').value,
+    }));
   }
 }
 

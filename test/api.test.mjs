@@ -236,7 +236,17 @@ describe('budgets, bills, income and statements', () => {
     const after = await state(app);
     assert.equal(after.safeToSpend.unbilledCardCents, 32040 - 30000);
     assert.equal(after.safeToSpend.billsCents, before.safeToSpend.billsCents + 30000);
-    assert.equal((await app.post('/api/card-statements', { accountId: 'checking', balance: '5', dueDate: '2026-12-20' })).status, 400);
+    assert.equal((await app.post('/api/card-statements', { accountId: 'checking', closeDate: '2026-12-01', balance: '5', dueDate: '2026-12-20' })).status, 400);
+  });
+
+  // A statement closes before it reaches the student, so filling in today would ignore any card
+  // payment made since it closed and count that money twice.
+  test('a card statement needs its closing date, because the app cannot guess it', async () => {
+    const before = (await state(app)).cardStatements.length;
+    const res = await app.post('/api/card-statements', { accountId: 'card', balance: '20', dueDate: '2026-12-30' });
+    assert.equal(res.status, 400);
+    assert.match(res.text, /closing date/i);
+    assert.equal((await state(app)).cardStatements.length, before);
   });
 });
 
