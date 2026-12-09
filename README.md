@@ -4,15 +4,23 @@ A budgeting app for students managing money on their own for the first time. It 
 
 Your money data never leaves this computer. The only thing that goes online is the optional AI helper, which talks to Claude. While **Private mode** is on (the default), Claude sees only your questions and store names, never an amount, a date, a balance or an account name.
 
-## What you need
+## Set it up with Claude Code (recommended)
 
-- Windows 10 or 11
-- [Node.js](https://nodejs.org) 22.13 or newer (the LTS download is fine)
-- Optional, for the AI helper: [Claude Code](https://claude.com/claude-code), signed in. Without it everything still works except suggested categories, Ask your money and Explain.
+You need Windows 10 or 11 and [Claude Code](https://claude.com/claude-code), signed in.
+
+1. **Get Spendsafe.** On the GitHub page, click **Code**, then **Download ZIP**, and extract it. Or run `git clone https://github.com/irriverag/spendsafe.git`.
+2. **Open that folder in Claude Code.** In the Claude desktop app, go to the **Code** tab and choose the folder. Or open a terminal in the folder and run `claude`.
+3. **Say "Build Spendsafe".**
+
+Claude checks your computer, installs what Spendsafe needs (offering to install Node.js if it's missing), runs the self-test, asks whether you want the demo semester or an empty budget, and starts the app. It asks before each command. If it has to install Node.js, restart Claude Code afterwards and say "Build Spendsafe" again.
+
+If the check says `AI: off`, run `claude auth login` in a terminal to turn on the AI helper. Everything else works without it; only suggested categories, Ask your money and Explain need it.
+
+Another AI coding agent, such as Codex, can do the same setup: it follows `AGENTS.md`.
 
 ## Set it up by hand
 
-Open a terminal in this folder (in File Explorer, click the address bar, type `cmd`, press Enter) and run these one at a time.
+You need Windows 10 or 11 and [Node.js](https://nodejs.org) 22.13 or newer (the LTS download is fine). Open a terminal in the Spendsafe folder (in File Explorer, click the address bar, type `cmd`, press Enter) and run these one at a time.
 
 1. `node --version` should print `v22.13` or higher. If it doesn't, install Node.js, then open a new terminal.
 2. `npm install` downloads what Spendsafe uses.
@@ -22,8 +30,6 @@ Open a terminal in this folder (in File Explorer, click the address bar, type `c
 6. Double-click `start.cmd`, or run `npm start` and open `http://127.0.0.1:4380` yourself. The first time, answer a few questions and you're set.
 
 To stop Spendsafe, close its window or press Ctrl+C.
-
-If you use an AI coding agent instead, open it in this folder and say **"Build Spendsafe"**. It follows `AGENTS.md`.
 
 ## Using it
 
