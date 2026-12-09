@@ -166,7 +166,8 @@ const patchTransaction = z.strictObject(Object.fromEntries(Object.entries(transa
 const createAccount = z.strictObject({
   name: z.string().trim().min(1).max(60),
   type: z.enum(['checking', 'savings', 'credit_card', 'cash', 'meal_plan']),
-  unit: z.enum(['usd', 'swipes']).optional(),
+  // New accounts are always in dollars. Swipes are only read, for accounts made before they were removed.
+  unit: z.literal('usd').optional(),
   openingDate: dateField.optional(),
   ...moneyFields('opening'),
 });
@@ -197,7 +198,7 @@ const explainBody = z.strictObject({ functionName: z.string().max(60), resultTex
 const setupBody = z.strictObject({
   studentName: z.string().trim().max(60).optional(),
   housing: z.enum(['dorm', 'apartment']),
-  mealPlan: z.enum(['dollars', 'swipes', 'none']).optional(),
+  mealPlan: z.enum(['dollars', 'none']).optional(),
   ...moneyFields('mealPlanBalance'),
   hasCreditCard: z.boolean(),
   ...moneyFields('keepAside'), ...moneyFields('checking'), ...moneyFields('cash'), ...moneyFields('savings'),
@@ -307,7 +308,6 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
   router.post('/accounts', (req, res) => {
     const body = parse(createAccount, req.body);
     const unit = body.unit ?? 'usd';
-    if (unit === 'swipes' && body.type !== 'meal_plan') throw bad('Only a meal plan can be counted in swipes.');
     let opening = resolveCents(body, 'opening', { unit, positive: false, signed: true }) ?? 0;
     // Typed for a credit card means "what I owe", which the books keep as a negative balance.
     if (body.opening !== undefined && body.type === 'credit_card') opening = -opening;
@@ -449,8 +449,7 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
       account.run('cash', 'Cash', 'cash', 'usd', resolveCents(body, 'cash', { positive: false }) ?? 0, day);
       if (body.hasCreditCard) account.run('card', 'Credit card', 'credit_card', 'usd', 0, day);
       if (body.housing === 'dorm' && body.mealPlan && body.mealPlan !== 'none') {
-        const unit = body.mealPlan === 'swipes' ? 'swipes' : 'usd';
-        account.run('meals', 'Meal plan', 'meal_plan', unit, resolveCents(body, 'mealPlanBalance', { unit, positive: false }) ?? 0, day);
+        account.run('meals', 'Meal plan', 'meal_plan', 'usd', resolveCents(body, 'mealPlanBalance', { positive: false }) ?? 0, day);
       }
 
       const source = db.prepare('INSERT INTO income_sources (id, name, category_id, account_id, schedule, last_paid, typical_cents) VALUES (?, ?, ?, ?, ?, ?, ?)');

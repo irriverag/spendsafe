@@ -126,14 +126,12 @@ describe('transactions', () => {
     assert.equal((await app.post('/api/transactions', { kind: 'spend', accountId: 'checking', transferAccountId: 'savings', amount: '5' })).status, 400);
   });
 
-  test('a swipes account takes whole swipes, not dollars', async () => {
-    const account = await app.post('/api/accounts', { name: 'Swipes', type: 'meal_plan', unit: 'swipes', opening: '120' });
-    assert.equal(account.status, 201);
-    const row = app.db.prepare('SELECT opening_cents, unit FROM accounts WHERE id = ?').get(account.json.id);
-    assert.deepEqual({ ...row }, { opening_cents: 120, unit: 'swipes' });
-    const ok = await app.post('/api/transactions', { kind: 'spend', accountId: account.json.id, amount: '1' });
+  // Swipes can no longer be chosen, but an account made before that still has to read correctly.
+  test('an older swipes account still takes whole swipes, not dollars', async () => {
+    app.db.prepare("INSERT INTO accounts (id, name, type, unit, opening_cents, opening_date) VALUES ('old-swipes', 'Swipes', 'meal_plan', 'swipes', 120, '2026-08-17')").run();
+    const ok = await app.post('/api/transactions', { kind: 'spend', accountId: 'old-swipes', amount: '1' });
     assert.equal(rowOf(app, ok.json.id).amount_cents, -1);
-    assert.equal((await app.post('/api/transactions', { kind: 'spend', accountId: account.json.id, amount: '1.5' })).status, 400);
+    assert.equal((await app.post('/api/transactions', { kind: 'spend', accountId: 'old-swipes', amount: '1.5' })).status, 400);
   });
 
   test('PATCH edits a transaction and keeps the sign rules', async () => {
@@ -181,6 +179,17 @@ describe('accounts', () => {
     assert.equal((await app.post('/api/accounts', { name: '', type: 'checking' })).status, 400);
     assert.equal((await app.post('/api/accounts', { name: 'X', type: 'brokerage' })).status, 400);
     assert.equal((await app.post('/api/accounts', { name: 'X', type: 'checking', unit: 'swipes' })).status, 400);
+  });
+
+  test('a new meal plan is counted in dining dollars, never swipes', async () => {
+    assert.equal((await app.post('/api/accounts', { name: 'Swipes', type: 'meal_plan', unit: 'swipes', opening: '120' })).status, 400);
+    const empty = await startTestApp();
+    try {
+      assert.equal((await empty.post('/api/setup', { housing: 'dorm', mealPlan: 'swipes', hasCreditCard: false, income: [] })).status, 400);
+      assert.equal((await state(empty)).setupDone, false);
+    } finally {
+      await empty.close();
+    }
   });
 });
 
@@ -293,7 +302,7 @@ describe('setup, demo, delete and backup', () => {
     try {
       assert.equal((await state(app)).setupDone, false);
       const body = {
-        studentName: 'Sam', housing: 'dorm', mealPlan: 'swipes', mealPlanBalance: '120', hasCreditCard: true, keepAside: '50', checking: '420', cash: '20',
+        studentName: 'Sam', housing: 'dorm', mealPlan: 'dollars', mealPlanBalance: '120.50', hasCreditCard: true, keepAside: '50', checking: '420', cash: '20',
         income: [{ source: 'paycheck', schedule: 'biweekly', lastPaid: '2026-12-04', amount: '280' }, { source: 'family', schedule: 'none' }],
       };
       const res = await app.post('/api/setup', body);
@@ -301,7 +310,8 @@ describe('setup, demo, delete and backup', () => {
       const s = await state(app);
       assert.equal(s.setupDone, true);
       assert.deepEqual(s.accounts.map((a) => a.type).sort(), ['cash', 'checking', 'credit_card', 'meal_plan', 'savings']);
-      assert.equal(s.accounts.find((a) => a.type === 'meal_plan').unit, 'swipes');
+      const meals = s.accounts.find((a) => a.type === 'meal_plan');
+      assert.deepEqual([meals.unit, s.balances[meals.id]], ['usd', 12050]);
       assert.equal(s.balances[s.accounts.find((a) => a.type === 'checking').id], 42000);
       assert.equal(s.settings.keepAsideCents, 5000);
       assert.equal(count(app, 'income_sources'), 1);
