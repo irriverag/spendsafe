@@ -16,6 +16,11 @@ const SCHEDULES = [
 const $ = (id) => document.getElementById(id);
 const form = $('setup-form');
 
+// Enter in a box would otherwise send all six questions at once. Only "Finish setup" does that.
+form.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && event.target.matches('input, select')) event.preventDefault();
+});
+
 // If setup is already done there is nothing to do here.
 const state = await startPage({ needsSetup: false });
 if (state.setupDone) location.replace('/');
