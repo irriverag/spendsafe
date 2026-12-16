@@ -164,6 +164,13 @@ const demo = {
     { id: 'bus-home', name: 'Bus ticket home for break', amountCents: 4500, dueDate: '2026-12-17', accountId: 'checking' },
     { id: 'phone-jan', name: 'Phone bill', amountCents: 3500, dueDate: '2027-01-10', accountId: 'checking' },
   ],
+  // Spend only, so amounts are negative, as in transactions. Both start after every pinned demo
+  // date, so they post nothing and count as no bill until January. The Phone bill above stays a
+  // hand-entered bill, so the "replace this bill?" question can be tried.
+  recurring: [
+    { id: 'tunebox', name: 'TuneBox Student', amountCents: -599, categoryId: 'subscriptions', accountId: 'card', schedule: 'monthly', startDate: '2027-01-05' },
+    { id: 'gym', name: 'Campus gym', amountCents: -2000, categoryId: 'health', accountId: 'checking', schedule: 'monthly', startDate: '2027-01-02' },
+  ],
   cardStatements: statements,
   budgets: [
     { categoryId: 'groceries', limitCents: 16000 },

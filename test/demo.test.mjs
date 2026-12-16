@@ -94,6 +94,20 @@ test('loadDemo twice with a recurring section leaves one copy, and clears old po
   assert.equal(count(db, 'transactions'), 184);
 });
 
+test('the demo semester loads its two recurring items, none posted yet', () => {
+  const db = openDb();
+  loadDemo(db, readDemoFile());
+  assert.deepEqual(recurringRows(db), [
+    { id: 'gym', name: 'Campus gym', amount_cents: -2000, category_id: 'health', account_id: 'checking', schedule: 'monthly', start_date: '2027-01-02' },
+    { id: 'tunebox', name: 'TuneBox Student', amount_cents: -599, category_id: 'subscriptions', account_id: 'card', schedule: 'monthly', start_date: '2027-01-05' },
+  ]);
+  assert.equal(count(db, 'recurring_posts'), 0);
+  assert.equal(count(db, 'transactions'), 184);
+  // the Phone bill stays a hand-entered bill, so the overlap question can be tried
+  assert.deepEqual({ ...db.prepare("SELECT name, amount_cents, due_date, paid FROM bills WHERE id = 'phone-jan'").get() },
+    { name: 'Phone bill', amount_cents: 3500, due_date: '2027-01-10', paid: 0 });
+});
+
 test('a demo file without a recurring section loads no recurring items', () => {
   const db = openDb();
   const demo = structuredClone(readDemoFile());

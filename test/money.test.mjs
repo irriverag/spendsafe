@@ -305,6 +305,47 @@ test('a card or meal-plan recurring item is never a bill', () => {
   assert.deepEqual([after.billsCents, after.unbilledCardCents, after.amountCents], [0, 1599, 100000]);
 });
 
+// The demo semester has two items: Campus gym (checking, monthly from 2027-01-02, $20.00) and
+// TuneBox Student (card, monthly from 2027-01-05, $5.99). Both start after every pinned date.
+
+test('demo recurring items leave the pinned values alone', () => {
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM recurring').get().n, 2);
+  const s = safeToSpend(db, '2026-12-14');
+  assert.equal(s.amountCents, 144522);
+  assert.equal(s.unbilledCardCents, 10631);
+  assert.deepEqual(s.bills.map((b) => b.name), ['Bus ticket home for break']);
+  // 127613 less the overdue $45.00 bus ticket, as in 'card statement counts once it falls before next income'
+  const later = safeToSpend(db, '2026-12-19');
+  assert.equal(later.amountCents, 127613 - 4500);
+  assert.equal(later.horizonDate, '2027-01-01');
+  assert.deepEqual(later.bills.map((b) => b.name), ['Bus ticket home for break', 'Student credit card statement']);
+  const b = balances(db);
+  assert.deepEqual([b.checking, b.cash], [153938, 84]);
+});
+
+test('the demo gym counts once January starts', () => {
+  const s = safeToSpend(db, '2027-01-01');
+  assert.deepEqual(s.bills.filter((b) => b.name === 'Campus gym'), [{ name: 'Campus gym', amountCents: 2000, dueDate: '2027-01-02' }]);
+  assert.equal(s.bills.some((b) => b.name.includes('TuneBox')), false);
+});
+
+test('posting the demo items on 2027-01-05 adds the gym and TuneBox once each', () => {
+  const copy = openDb();
+  loadDemo(copy, readDemoFile());
+  assert.equal(postDueRecurring(copy, '2027-01-05'), 2);
+  assert.equal(postDueRecurring(copy, '2027-01-05'), 0);
+  const posted = copy.prepare(`SELECT account_id, transfer_account_id, date, amount_cents, store, category_id, note, kind
+    FROM transactions WHERE id NOT LIKE 'demo-%' ORDER BY date`).all().map((r) => ({ ...r }));
+  assert.deepEqual(posted, [
+    { account_id: 'checking', transfer_account_id: null, date: '2027-01-02', amount_cents: -2000, store: 'Campus gym', category_id: 'health', note: '', kind: 'spend' },
+    { account_id: 'card', transfer_account_id: null, date: '2027-01-05', amount_cents: -599, store: 'TuneBox Student', category_id: 'subscriptions', note: '', kind: 'spend' },
+  ]);
+  assert.equal(copy.prepare('SELECT COUNT(*) AS n FROM transactions').get().n, 186);
+  // the shared demo database is untouched
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM transactions').get().n, 184);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM recurring_posts').get().n, 0);
+});
+
 test('a recurring item listed by upcomingBills', () => {
   const d = recurringDb();
   addBill(d, 'gym', 2000, '2026-12-16');

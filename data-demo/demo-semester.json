@@ -110,6 +110,26 @@
       "accountId": "checking"
     }
   ],
+  "recurring": [
+    {
+      "id": "tunebox",
+      "name": "TuneBox Student",
+      "amountCents": -599,
+      "categoryId": "subscriptions",
+      "accountId": "card",
+      "schedule": "monthly",
+      "startDate": "2027-01-05"
+    },
+    {
+      "id": "gym",
+      "name": "Campus gym",
+      "amountCents": -2000,
+      "categoryId": "health",
+      "accountId": "checking",
+      "schedule": "monthly",
+      "startDate": "2027-01-02"
+    }
+  ],
   "cardStatements": [
     {
       "accountId": "card",
