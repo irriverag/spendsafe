@@ -24,7 +24,7 @@ async function render() {
     $('tx-empty').hidden = list.length > 0;
     clear($('tx-body'), list.map((t) => h('tr', {},
       h('td', { text: formatDate(t.date) }),
-      h('td', {}, t.store || (t.kind === 'transfer' ? 'Transfer' : '(no name)'), t.note ? h('div', { class: 'hint', text: t.note }) : null),
+      h('td', {}, t.store || (t.kind === 'transfer' ? 'Transfer' : '(no name)'), t.recurringId ? h('div', { class: 'hint', text: 'Repeats' }) : null, t.note ? h('div', { class: 'hint', text: t.note }) : null),
       h('td', { text: t.kind === 'transfer' ? '' : categoryName(state, t.categoryId) }),
       h('td', { text: t.kind === 'transfer' ? `${accountName(state, t.accountId)} to ${accountName(state, t.transferAccountId)}` : accountName(state, t.accountId) }),
       h('td', { class: 'num', text: amountText(t) }),

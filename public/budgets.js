@@ -1,4 +1,4 @@
-import { h, clear, api, startPage, loadState, formatMoney, formatDate, showError, flash, announceChange } from './app.js';
+import { h, clear, api, startPage, loadState, formatMoney, formatDate, accountName, showError, flash, announceChange } from './app.js';
 
 const $ = (id) => document.getElementById(id);
 let state;
@@ -116,11 +116,83 @@ function renderBills() {
         } } }))))));
 }
 
+const PAY_TYPES = ['checking', 'cash', 'credit_card'];
+const usdAccounts = () => state.accounts.filter((a) => a.unit === 'usd' && PAY_TYPES.includes(a.type));
+const scheduleLabel = (value) => SCHEDULES.find(([v]) => v === value)?.[1] ?? value;
+
+function buildRecurringForm() {
+  clear($('recurring-fields'),
+    field('What is it?', input('rec-name', { required: true, maxlength: '120', placeholder: 'Phone bill' })),
+    field('Amount', input('rec-amount', { required: true, inputmode: 'decimal', placeholder: '35.00' })),
+    field('How often?', h('select', { id: 'rec-schedule' }, SCHEDULES.map(([value, text]) => h('option', { value, text })))),
+    field('Next due date', input('rec-start', { type: 'date', required: true, min: state.today, value: state.today })),
+    field('Paid from', h('select', { id: 'rec-account' }, usdAccounts().map((a) => h('option', { value: a.id, text: a.name })))),
+    field('Category', h('select', { id: 'rec-category' },
+      h('option', { value: '', text: 'No category' }),
+      state.categories.spending.map((c) => h('option', { value: c.id, text: c.name })))));
+  $('recurring-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      const body = {
+        name: $('rec-name').value, amount: $('rec-amount').value, schedule: $('rec-schedule').value,
+        startDate: $('rec-start').value, accountId: $('rec-account').value, categoryId: $('rec-category').value || null,
+      };
+      const wanted = body.name.trim().toLowerCase();
+      const match = state.bills.find((b) => !b.paid && b.name.trim().toLowerCase() === wanted);
+      if (match && confirm(`You already have a bill called "${match.name}" due ${formatDate(match.dueDate, { year: true })}. Replace it with this repeating bill? (Cancel keeps both.)`)) {
+        body.replacesBillId = match.id;
+      }
+      await api('POST', '/api/recurring', body);
+      $('recurring-form').reset();
+      clear($('recurring-error'));
+      flash('Saved.');
+      announceChange();
+    } catch (error) {
+      showError($('recurring-error'), error);
+    }
+  });
+}
+
+function renderRecurring(items) {
+  clear($('recurring-list'), items.length === 0
+    ? h('p', { class: 'muted', text: 'No repeating bills yet.' })
+    : h('ul', { class: 'plain' }, items.map((item) => {
+      const box = h('input', { id: `rec-amt-${item.id}`, inputmode: 'decimal', autocomplete: 'off', placeholder: 'New amount', 'aria-label': `New amount for ${item.name}` });
+      const form = h('form', { class: 'row', on: { submit: async (event) => {
+        event.preventDefault();
+        if (!box.value.trim()) return;
+        try {
+          await api('PATCH', `/api/recurring/${item.id}`, { amount: box.value });
+          flash('Amount changed.');
+          announceChange();
+        } catch (error) {
+          flash(error.message);
+        }
+      } } }, box, h('button', { type: 'submit', text: 'Change amount' }));
+      return h('li', { class: 'row spread' },
+        h('span', {}, h('strong', { text: item.name }),
+          h('div', { class: 'hint', text: `${scheduleLabel(item.schedule)} · ${accountName(state, item.accountId)}` }),
+          item.nextDueDate ? h('div', { class: 'hint', text: `Next: ${formatDate(item.nextDueDate, { year: true })}` }) : null),
+        h('span', { class: 'row' }, h('span', { text: formatMoney(Math.abs(item.amountCents)) }), form,
+          h('button', { type: 'button', class: 'link', text: 'Stop', on: { click: async () => {
+            if (!confirm(`Stop repeating "${item.name}"? Transactions already added stay.`)) return;
+            try {
+              await api('DELETE', `/api/recurring/${item.id}`);
+              flash('Stopped.');
+              announceChange();
+            } catch (error) {
+              flash(error.message);
+            }
+          } } })));
+    })));
+}
+
 async function render() {
   try {
     state = await loadState();
     renderLimits();
     renderBills();
+    renderRecurring(await api('GET', '/api/recurring'));
   } catch (error) {
     showError($('page-error'), error);
   }
@@ -129,6 +201,7 @@ async function render() {
 state = await startPage();
 if (state.setupDone) {
   buildForms();
+  buildRecurringForm();
   document.addEventListener('spendsafe:changed', render);
   await render();
 }
