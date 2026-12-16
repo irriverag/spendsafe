@@ -35,7 +35,8 @@ To stop Spendsafe, close its window or press Ctrl+C.
 
 - **Home** shows safe to spend, your budgets, upcoming bills, and the Ask box ("how much did I spend on coffee last month?"). Press **N** anywhere to add a spend, income or transfer in a few seconds.
 - **Transactions** lists everything, and lets you fix or delete a row.
-- **Budgets** sets monthly limits by category.
+- **Budgets** sets monthly limits by category, and keeps your bills and repeating bills.
+- **Repeating bills** (on the Budgets page) are rent, phone and subscriptions that come back on a schedule. Spendsafe adds each one to your transactions on its due date while it's running, or the next time it starts. Until then, safe to spend sets aside the ones paid from checking or cash; card ones count toward the card instead. If you delete an added transaction, it doesn't come back.
 - **Settings** has Private mode, your keep-aside amount, what was sent to Claude, backup and restore, and delete everything.
 
 Numbers always come from this computer. Claude only picks which question to look up and, with Private mode off, rewords the answer. Any number it adds that the app didn't calculate is thrown away.

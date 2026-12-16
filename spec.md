@@ -2,7 +2,7 @@
 
 Spendsafe is a budgeting app for students managing money on their own for the first time. It runs entirely on the student's Windows laptop: a Node.js server on 127.0.0.1, one local SQLite file, and plain HTML pages. The only thing that goes online is the AI helper's calls to Claude, and while **Private mode** is on (the default) those calls carry only the student's questions and store names.
 
-The source of this spec is the "Student Finance Tracker — Feature Plan" doc. Features planned for later live in "Spendsafe — Later Features" and are out of scope here.
+The source of this spec is the "Student Finance Tracker — Feature Plan" doc. Features planned for later are listed in "Later features (backlog)" below.
 
 ## Constraints
 
@@ -16,6 +16,8 @@ The source of this spec is the "Student Finance Tracker — Feature Plan" doc. F
 | AI | Claude through the student's own Claude Code sign-in (Claude Agent SDK). No API key. |
 | Setup | Open the folder in Claude Code or Codex and type "Build Spendsafe"; the agent follows `AGENTS.md` |
 | Demo | Made-up semester in `data-demo/`; graders watch the demo but won't run it |
+
+Spendsafe is now a personal project; the class version is finished.
 
 ## Design principles
 
@@ -39,6 +41,12 @@ The source of this spec is the "Student Finance Tracker — Feature Plan" doc. F
 | Home screen | Safe-to-spend, each category against its budget this month, upcoming bills, and the unbilled card line. |
 | Transactions | List with edit and delete. |
 
+## Added after the first version
+
+| Feature | What it does |
+| --- | --- |
+| Repeating bills (recurring items) | Rent, phone and subscriptions that come back on a schedule. Spend only; income stays in income sources and expected income. Each item has a name, an amount, a category, an account (checking, cash or a credit card), a schedule and a start date. Schedules are weekly, every 2 weeks, twice a month (the 1st and the 15th) and monthly. The first due date is the start date, and the start date can't be in the past (nothing is back-filled). Weekly and every-2-weeks count from the start date in steps of 7 or 14 days. Monthly uses the start date's day of the month, clamped to the month's last day, and never drifts: a 31st start gives Feb 28, then Mar 31. On each due date Spendsafe adds one spend transaction on the item's account (store = the item's name, no note), while it is running or the next time it starts, so a due date missed while the app was closed is still added once. Each due date is added only once: if you delete an added transaction, it stays deleted. When you add an item, Spendsafe asks whether to replace an unpaid bill with the same name; it never guesses that two entries match. You can edit the name, amount, category and account. To change the schedule or start date, delete the item and add it again. Deleting an item keeps the transactions it already added. |
+
 ### Safe-to-spend rules
 
 ```
@@ -52,6 +60,7 @@ safe to spend = spendable balance − unpaid bills due before next income − ke
 - **Nothing expected:** count bills over the next 30 days and add the note "No money is expected, so this has to last."
 - **Bills:** unpaid bills (entered by hand) and credit card statements. A bill counts if it is still unpaid and its due date is before the next income date. Overdue bills count too: the money is still owed until the bill is marked paid.
 - **Credit cards:** card spending counts when the bill is paid. The statement balance (entered by hand, with its due date and closing date) becomes a bill on its due date. The closing date is required: the app never guesses it. A payment to the card (a transfer into it) made after the statement closed pays that statement down, oldest statement first, so paying early never counts twice.
+- **Repeating bills:** each due date of a repeating bill paid from checking or cash counts as a bill until it is added as a transaction on its due date; card ones count as card spending once added.
 - **Card purchases in budgets:** category budgets count each card purchase on the day it was made.
 - **Unbilled card spending:** under the headline, show "Card spending not on a bill yet: $X", where X = what is owed on the card minus what is still due on the latest statement, never below $0.
 - **Keep-aside amount:** one number from setup, default $0.
@@ -100,9 +109,46 @@ Claude plans and the laptop answers: Claude decides what to do, local code does 
 
 ## Not in scope
 
-Bank linking or feeds; importing bank export files; cloud sync, online accounts, a mobile app; investment, crypto or credit-score tracking; receipt or screenshot scanning; several users on one server; recurring items, semester view, app lock, encryption at rest (see Later Features).
+Bank linking or feeds; importing bank export files; cloud sync, online accounts, a mobile app; investment, crypto or credit-score tracking; receipt or screenshot scanning; several users on one server; semester view, app lock, encryption at rest (see Later features (backlog)).
 
 **Failure even if it technically works:** logging takes more effort than a spreadsheet; the app nags or shames; the AI states a number the code didn't calculate; an amount, date, balance or account detail reaches Claude while Private mode is on, or Private mode turns off without the student choosing it.
+
+## Later features (backlog)
+
+None of these is built yet.
+
+### Next
+
+1. **Credit card coach (not built yet).** Tracks the statement balance, due date and utilization percentage; reminds the student to pay in full; shows what carrying the balance would cost in interest. Uses the card statements; credit limit and APR become optional fields the student enters, never guessed. Plain words, no shaming, no product advice.
+2. **Savings goals (not built yet).** A target plus a date becomes an amount per paycheck, with a starter emergency-fund goal. Replaces the single keep-aside amount in safe to spend; the existing keep-aside amount is moved into a goal so nobody's number changes. Paychecks are counted from the existing income schedules.
+
+### Later
+
+3. **Bills calendar (not built yet).** Month view of due dates, with in-app and desktop notifications while the app is running (browser Notification API only, nothing online).
+4. **Subscription finder (not built yet).** Spots repeating charges and shows their monthly total. Works on manual entries plus repeating bills, since bank import was cut.
+5. **Paycheck estimator (not built yet).** Hours times hourly rate for campus jobs; can feed an income source's typical amount.
+6. **Student loans (not built yet).** Each loan with its type and the rate the student enters; estimates the payment after graduation and explains in-school interest. Plain-language explanation, no advice.
+7. **Roommate splits (not built yet).** Splits a shared charge and tracks who owes whom.
+8. **Reports (not built yet).** Spending by category month over month, income vs spending, CSV export. Charts are served from `public/vendor/`, nothing from a CDN.
+
+### Cut from the first version, still to come
+
+All not built yet.
+
+- **Bank CSV import:** Chase checking and Chase card first, column mapping, duplicate flags, card payments marked as transfers.
+- **Semester view:** spreads lump sums like an aid refund.
+- **App lock:** optional passphrase plus auto-lock.
+- **Encryption at rest:** SQLCipher or Node crypto on the data file; check what works with `node:sqlite` first.
+- **Monthly check-in and Explain this:** the stretch goals above that were never built.
+
+### Later AI features
+
+Not built yet. Each one sends Claude more, so each sits behind Private mode being off and goes through the allowlist and the What was sent log.
+
+- The transactions behind an answer, with a row cap.
+- A multi-step assistant that proposes budget changes the student approves or undoes.
+- A fully offline mode using Ollama on localhost.
+- An API-key mode, for if Spendsafe is ever offered to other people.
 
 ## Repo layout
 
