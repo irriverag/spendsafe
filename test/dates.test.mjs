@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { todayLocal, addDays, monthOf, nextScheduledDate } from '../src/dates.mjs';
+import { todayLocal, addDays, monthOf, nextScheduledDate, dueDatesBetween } from '../src/dates.mjs';
 
 test('todayLocal uses the local calendar date', () => {
   assert.equal(todayLocal(new Date(2026, 11, 14, 23, 30)), '2026-12-14');
@@ -44,3 +44,75 @@ test('monthly goes back to the original day when the month is long enough', () =
 test('monthly rolls into the next year', () => assert.equal(nextScheduledDate('monthly', '2026-12-15', '2026-12-15'), '2027-01-15'));
 test('weekly', () => assert.equal(nextScheduledDate('weekly', '2026-12-11', '2026-12-14'), '2026-12-18'));
 test('an unknown schedule is rejected', () => assert.throws(() => nextScheduledDate('daily', '2026-12-11', '2026-12-14'), RangeError));
+
+test('dueDatesBetween weekly and biweekly step from the start date', () => {
+  assert.deepEqual(dueDatesBetween('weekly', '2026-12-03', '2026-12-01', '2026-12-24'), ['2026-12-03', '2026-12-10', '2026-12-17', '2026-12-24']);
+  assert.deepEqual(dueDatesBetween('biweekly', '2026-12-04', '2026-12-05', '2027-01-15'), ['2026-12-18', '2027-01-01', '2027-01-15']);
+});
+test('dueDatesBetween semimonthly is the 1st and 15th on or after the start', () => {
+  assert.deepEqual(dueDatesBetween('semimonthly', '2026-12-10', '2026-12-01', '2027-01-31'), ['2026-12-15', '2027-01-01', '2027-01-15']);
+});
+test('dueDatesBetween monthly clamps without drifting', () => {
+  assert.deepEqual(dueDatesBetween('monthly', '2026-01-31', '2026-01-01', '2026-04-30'), ['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30']);
+  assert.deepEqual(dueDatesBetween('monthly', '2027-12-30', '2028-02-01', '2028-03-31'), ['2028-02-29', '2028-03-30']);
+});
+test('dueDatesBetween never returns a date before the start, and is empty for an empty range', () => {
+  assert.deepEqual(dueDatesBetween('monthly', '2027-01-10', '2026-12-01', '2027-01-09'), []);
+  assert.deepEqual(dueDatesBetween('weekly', '2026-12-03', '2026-12-20', '2026-12-19'), []);
+  assert.deepEqual(dueDatesBetween('monthly', '2026-12-10', '2026-12-10', '2026-12-10'), ['2026-12-10']);
+});
+test('dueDatesBetween rejects unknown schedules and impossible dates', () => {
+  assert.throws(() => dueDatesBetween('yearly', '2026-12-01', '2026-12-01', '2026-12-31'), RangeError);
+  assert.throws(() => dueDatesBetween('monthly', '2026-02-30', '2026-03-01', '2026-03-31'), RangeError);
+});
+
+test('dueDatesBetween weekly crosses the new year', () => {
+  assert.deepEqual(dueDatesBetween('weekly', '2026-12-24', '2026-12-20', '2027-01-14'), ['2026-12-24', '2026-12-31', '2027-01-07', '2027-01-14']);
+});
+test('dueDatesBetween includes a due date on from and on through', () => {
+  assert.deepEqual(dueDatesBetween('weekly', '2026-12-03', '2026-12-10', '2026-12-17'), ['2026-12-10', '2026-12-17']);
+  assert.deepEqual(dueDatesBetween('monthly', '2026-12-31', '2026-12-01', '2026-12-31'), ['2026-12-31']);
+});
+test('dueDatesBetween jumps over a long gap since the start', () => {
+  assert.deepEqual(dueDatesBetween('weekly', '2026-01-01', '2026-12-20', '2026-12-31'), ['2026-12-24', '2026-12-31']);
+  assert.deepEqual(dueDatesBetween('biweekly', '2026-12-04', '2027-03-01', '2027-03-31'), ['2027-03-12', '2027-03-26']);
+  assert.deepEqual(dueDatesBetween('monthly', '2026-01-31', '2030-02-01', '2030-02-28'), ['2030-02-28']);
+});
+test('dueDatesBetween monthly from the 29th and 30th, in leap and common years', () => {
+  assert.deepEqual(dueDatesBetween('monthly', '2028-02-29', '2028-02-01', '2028-05-31'), ['2028-02-29', '2028-03-29', '2028-04-29', '2028-05-29']);
+  assert.deepEqual(dueDatesBetween('monthly', '2028-02-29', '2029-02-01', '2029-03-31'), ['2029-02-28', '2029-03-29']);
+  assert.deepEqual(dueDatesBetween('monthly', '2027-01-29', '2027-01-01', '2027-03-31'), ['2027-01-29', '2027-02-28', '2027-03-29']);
+  assert.deepEqual(dueDatesBetween('monthly', '2027-01-30', '2027-01-01', '2027-03-31'), ['2027-01-30', '2027-02-28', '2027-03-30']);
+});
+test('dueDatesBetween monthly skips a due day before from and rolls into the next year', () => {
+  assert.deepEqual(dueDatesBetween('monthly', '2026-11-15', '2026-12-20', '2027-02-14'), ['2027-01-15']);
+});
+test('dueDatesBetween semimonthly with a start on the 1st, 15th or 16th', () => {
+  assert.deepEqual(dueDatesBetween('semimonthly', '2026-12-15', '2026-12-01', '2027-01-01'), ['2026-12-15', '2027-01-01']);
+  assert.deepEqual(dueDatesBetween('semimonthly', '2026-12-16', '2026-12-01', '2027-01-20'), ['2027-01-01', '2027-01-15']);
+  assert.deepEqual(dueDatesBetween('semimonthly', '2027-02-01', '2027-01-01', '2027-02-28'), ['2027-02-01', '2027-02-15']);
+});
+test('dueDatesBetween semimonthly respects from and through inside a month', () => {
+  assert.deepEqual(dueDatesBetween('semimonthly', '2026-12-01', '2027-01-02', '2027-01-15'), ['2027-01-15']);
+  assert.deepEqual(dueDatesBetween('semimonthly', '2026-12-01', '2027-01-02', '2027-01-14'), []);
+});
+test('dueDatesBetween over back-to-back ranges gives each date once', () => {
+  const whole = dueDatesBetween('monthly', '2026-01-31', '2026-01-01', '2026-04-30');
+  const parts = [
+    ...dueDatesBetween('monthly', '2026-01-31', '2026-01-01', '2026-02-28'),
+    ...dueDatesBetween('monthly', '2026-01-31', '2026-03-01', '2026-04-30'),
+  ];
+  assert.deepEqual(parts, whole);
+  assert.deepEqual(dueDatesBetween('monthly', '2026-01-31', '2026-01-01', '2026-04-30'), whole);
+});
+test('dueDatesBetween checks every argument even when the range is empty', () => {
+  assert.throws(() => dueDatesBetween('yearly', '2026-12-01', '2026-12-20', '2026-12-19'), RangeError);
+  assert.throws(() => dueDatesBetween('weekly', '2026-02-30', '2026-12-20', '2026-12-19'), RangeError);
+  assert.throws(() => dueDatesBetween('weekly', '2026-12-01', '2026-02-30', '2026-12-31'), RangeError);
+  assert.throws(() => dueDatesBetween('weekly', '2026-12-01', '2026-12-01', '2026-02-30'), RangeError);
+  assert.throws(() => dueDatesBetween('weekly', '12/14/2026', '2026-12-01', '2026-12-31'), RangeError);
+});
+test('dueDatesBetween rejects names inherited from Object', () => {
+  assert.throws(() => dueDatesBetween('constructor', '2026-12-01', '2026-12-01', '2026-12-31'), RangeError);
+  assert.throws(() => dueDatesBetween('toString', '2026-12-01', '2026-12-01', '2026-12-31'), RangeError);
+});

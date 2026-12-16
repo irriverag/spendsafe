@@ -74,3 +74,57 @@ export function nextScheduledDate(schedule, lastPaid, after) {
 
   throw new RangeError(`Unknown schedule: ${schedule}`);
 }
+
+const SCHEDULES = ['weekly', 'biweekly', 'semimonthly', 'monthly'];
+
+/**
+ * Every due date d of a schedule with d >= startDate and from <= d <= through
+ * (both ends included), oldest first. [] when through < from.
+ * weekly / biweekly step 7 or 14 days from startDate; semimonthly is the 1st and 15th;
+ * monthly is startDate's day of the month, clamped to each month's last day and always
+ * measured from startDate, so a 31st start goes Jan 31, Feb 28, Mar 31.
+ */
+export function dueDatesBetween(schedule, startDate, from, through) {
+  const start = parse(startDate);
+  parse(from);
+  const end = parse(through);
+  if (!SCHEDULES.includes(schedule)) throw new RangeError(`Unknown schedule: ${schedule}`);
+
+  const out = [];
+  const lowest = startDate > from ? startDate : from;
+  if (lowest > through) return out;
+  const low = parse(lowest);
+
+  if (schedule === 'weekly' || schedule === 'biweekly') {
+    const step = SCHEDULE_STEP_DAYS[schedule];
+    const days = Math.round((low.ms - start.ms) / DAY_MS);
+    for (let k = Math.ceil(days / step); ; k++) {
+      const ms = start.ms + k * step * DAY_MS;
+      if (ms > end.ms) return out;
+      out.push(formatMs(ms));
+    }
+  }
+
+  if (schedule === 'semimonthly') {
+    for (let index = low.month - 1; ; index++) {
+      const year = low.year + Math.floor(index / 12);
+      const month = (index % 12) + 1;
+      for (const day of [1, 15]) {
+        const candidate = format(year, month, day);
+        if (candidate > through) return out;
+        if (candidate >= lowest) out.push(candidate);
+      }
+    }
+  }
+
+  // monthly
+  const monthsToLow = (low.year - start.year) * 12 + (low.month - start.month);
+  for (let k = Math.max(0, monthsToLow); ; k++) {
+    const index = start.month - 1 + k;
+    const year = start.year + Math.floor(index / 12);
+    const month = (index % 12) + 1;
+    const candidate = format(year, month, Math.min(start.day, daysInMonth(year, month)));
+    if (candidate > through) return out;
+    if (candidate >= lowest) out.push(candidate);
+  }
+}
