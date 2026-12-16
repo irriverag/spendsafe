@@ -66,11 +66,61 @@ test('a broken demo file changes nothing', () => {
   assert.equal(count(db, 'accounts'), 5);
 });
 
+const RECURRING = [
+  { id: 'rec-rent', name: 'Rent', amountCents: -65000, categoryId: 'rent', accountId: 'checking', schedule: 'monthly', startDate: '2027-01-31' },
+  { id: 'rec-phone', name: 'Phone', amountCents: -2500, categoryId: null, accountId: 'card', schedule: 'biweekly', startDate: '2027-01-05' },
+];
+const withRecurring = () => ({ ...structuredClone(readDemoFile()), recurring: structuredClone(RECURRING) });
+const recurringRows = (db) => db.prepare('SELECT * FROM recurring ORDER BY id').all().map((r) => ({ ...r }));
+
+test('loadDemo inserts a recurring section', () => {
+  const db = openDb();
+  loadDemo(db, withRecurring());
+  assert.deepEqual(recurringRows(db), [
+    { id: 'rec-phone', name: 'Phone', amount_cents: -2500, category_id: null, account_id: 'card', schedule: 'biweekly', start_date: '2027-01-05' },
+    { id: 'rec-rent', name: 'Rent', amount_cents: -65000, category_id: 'rent', account_id: 'checking', schedule: 'monthly', start_date: '2027-01-31' },
+  ]);
+  assert.equal(count(db, 'recurring_posts'), 0);
+  assert.equal(count(db, 'transactions'), 184);
+});
+
+test('loadDemo twice with a recurring section leaves one copy, and clears old posts', () => {
+  const db = openDb();
+  loadDemo(db, withRecurring());
+  db.prepare("INSERT INTO recurring_posts (recurring_id, due_date, transaction_id) VALUES ('rec-rent', '2027-01-31', NULL)").run();
+  loadDemo(db, withRecurring());
+  assert.equal(count(db, 'recurring'), 2);
+  assert.equal(count(db, 'recurring_posts'), 0);
+  assert.equal(count(db, 'transactions'), 184);
+});
+
+test('a demo file without a recurring section loads no recurring items', () => {
+  const db = openDb();
+  const demo = structuredClone(readDemoFile());
+  delete demo.recurring;
+  loadDemo(db, demo);
+  assert.equal(count(db, 'recurring'), 0);
+  assert.equal(count(db, 'transactions'), 184);
+});
+
+test('a recurring item with a positive amount breaks the load and changes nothing', () => {
+  const db = openDb();
+  loadDemo(db, withRecurring());
+  const broken = withRecurring();
+  broken.recurring[0].amountCents = 65000;
+  assert.throws(() => loadDemo(db, broken), /CHECK constraint failed/);
+  assert.equal(count(db, 'transactions'), 184);
+  assert.equal(count(db, 'recurring'), 2);
+});
+
 test('clearAll empties every table', () => {
   const db = openDb();
-  loadDemo(db, readDemoFile());
+  loadDemo(db, withRecurring());
+  db.prepare("INSERT INTO recurring_posts (recurring_id, due_date, transaction_id) VALUES ('rec-rent', '2027-01-31', 'demo-0028')").run();
+  assert.equal(count(db, 'recurring'), 2);
+  assert.equal(count(db, 'recurring_posts'), 1);
   clearAll(db);
-  for (const table of ['transactions', 'accounts', 'settings', 'budgets', 'bills', 'card_statements', 'income_sources', 'expected_income', 'category_rules', 'ai_log']) {
+  for (const table of ['transactions', 'accounts', 'settings', 'budgets', 'bills', 'card_statements', 'income_sources', 'expected_income', 'category_rules', 'ai_log', 'recurring', 'recurring_posts']) {
     assert.equal(count(db, table), 0, table);
   }
 });

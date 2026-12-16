@@ -5,7 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-const MIGRATIONS = [
+// Append-only: never edit a migration that has shipped. user_version = how many have run.
+export const MIGRATIONS = [
   `
   CREATE TABLE settings (
     key TEXT PRIMARY KEY,
@@ -89,6 +90,25 @@ const MIGRATIONS = [
     private_mode INTEGER NOT NULL CHECK (private_mode IN (0, 1)),
     sent TEXT NOT NULL,
     received TEXT NOT NULL
+  ) STRICT;
+  `,
+  // v2: recurring items (spend only, stored negative) and the ledger that posts each due date once.
+  `
+  CREATE TABLE recurring (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL CHECK (amount_cents < 0),
+    category_id TEXT,
+    account_id TEXT NOT NULL REFERENCES accounts (id),
+    schedule TEXT NOT NULL CHECK (schedule IN ('weekly', 'biweekly', 'semimonthly', 'monthly')),
+    start_date TEXT NOT NULL
+  ) STRICT;
+
+  CREATE TABLE recurring_posts (
+    recurring_id TEXT NOT NULL REFERENCES recurring (id) ON DELETE CASCADE,
+    due_date TEXT NOT NULL,
+    transaction_id TEXT REFERENCES transactions (id) ON DELETE SET NULL,
+    PRIMARY KEY (recurring_id, due_date)
   ) STRICT;
   `,
 ];

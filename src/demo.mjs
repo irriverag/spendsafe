@@ -10,8 +10,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // Children first, so foreign keys never block a delete.
 const CLEAR_ORDER = [
-  'transactions', 'card_statements', 'bills', 'expected_income', 'income_sources',
-  'budgets', 'category_rules', 'ai_log', 'settings', 'accounts',
+  'recurring_posts', 'transactions', 'card_statements', 'bills', 'expected_income', 'income_sources',
+  'budgets', 'category_rules', 'ai_log', 'settings', 'recurring', 'accounts',
 ];
 
 export function readDemoFile() {
@@ -31,6 +31,12 @@ export function loadDemo(db, demo) {
     for (const a of demo.accounts ?? []) {
       const o = opening.get(a.id);
       insertAccount.run(a.id, a.name, a.type, a.unit ?? 'usd', o?.amountCents ?? 0, o?.date ?? demo.asOf);
+    }
+
+    // Spend only, so amountCents is negative here, as in transactions.
+    const insertRecurring = db.prepare('INSERT INTO recurring (id, name, amount_cents, category_id, account_id, schedule, start_date) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    for (const r of demo.recurring ?? []) {
+      insertRecurring.run(r.id, r.name, r.amountCents, r.categoryId ?? null, r.accountId, r.schedule, r.startDate);
     }
 
     const insertSetting = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)');

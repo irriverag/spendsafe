@@ -23,9 +23,12 @@ const INCOME_IDS = new Set(categories.income.map((c) => c.id));
 
 // Parents first, so a restore never trips a foreign key.
 const TABLES = [
-  'accounts', 'settings', 'budgets', 'category_rules', 'ai_log',
-  'income_sources', 'expected_income', 'bills', 'card_statements', 'transactions',
+  'accounts', 'recurring', 'settings', 'budgets', 'category_rules', 'ai_log',
+  'income_sources', 'expected_income', 'bills', 'card_statements', 'transactions', 'recurring_posts',
 ];
+const BACKUP_VERSION = 2;
+// Tables a version-1 backup (made before recurring items existed) may leave out; they restore empty.
+const ADDED_IN_V2 = new Set(['recurring', 'recurring_posts']);
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -488,20 +491,26 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
   router.get('/backup', (req, res) => {
     const tables = Object.fromEntries(TABLES.map((t) => [t, db.prepare(`SELECT * FROM ${t}`).all().map((r) => ({ ...r }))]));
     res.set('Content-Disposition', `attachment; filename="spendsafe-backup-${today()}.json"`);
-    res.json({ app: 'spendsafe', version: 1, exportedAt: new Date().toISOString(), tables });
+    res.json({ app: 'spendsafe', version: BACKUP_VERSION, exportedAt: new Date().toISOString(), tables });
   });
 
   router.post('/restore', (req, res) => {
     const notABackup = bad('That file is not a Spendsafe backup, so nothing was changed.');
     const body = req.body;
-    if (!body || body.app !== 'spendsafe' || body.version !== 1 || typeof body.tables !== 'object' || body.tables === null) throw notABackup;
-    for (const table of TABLES) if (!Array.isArray(body.tables[table])) throw notABackup;
+    if (!body || body.app !== 'spendsafe' || (body.version !== 1 && body.version !== 2) || typeof body.tables !== 'object' || body.tables === null) throw notABackup;
+    const rowsOf = {};
+    for (const table of TABLES) {
+      const rows = body.tables[table];
+      if (Array.isArray(rows)) rowsOf[table] = rows;
+      else if (body.version === 1 && ADDED_IN_V2.has(table) && rows === undefined) rowsOf[table] = [];
+      else throw notABackup;
+    }
     try {
       inTransaction(db, () => {
         clearAll(db);
         for (const table of TABLES) {
           const columns = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
-          for (const row of body.tables[table]) {
+          for (const row of rowsOf[table]) {
             const keys = Object.keys(row ?? {});
             if (keys.length === 0 || keys.some((k) => !columns.has(k))) throw notABackup;
             db.prepare(`INSERT INTO ${table} (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`).run(...keys.map((k) => row[k]));

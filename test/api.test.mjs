@@ -5,6 +5,19 @@ import { startTestApp } from './support/app.mjs';
 const count = (app, table) => app.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
 const rowOf = (app, id) => app.db.prepare('SELECT * FROM transactions WHERE id = ?').get(id);
 const state = async (app) => (await app.get('/api/state')).json;
+// A recurring item on checking that starts after the demo horizon (2026-12-18), and one post that
+// points at an existing demo transaction, so no pinned demo number can move.
+const addRecurring = (app) => {
+  app.db.prepare("INSERT INTO recurring (id, name, amount_cents, category_id, account_id, schedule, start_date) VALUES ('rec-rent', 'Rent', -65000, 'rent', 'checking', 'monthly', '2027-01-31')").run();
+  app.db.prepare("INSERT INTO recurring_posts (recurring_id, due_date, transaction_id) VALUES ('rec-rent', '2027-01-31', 'demo-0028')").run();
+  app.db.prepare("INSERT INTO recurring_posts (recurring_id, due_date, transaction_id) VALUES ('rec-rent', '2027-02-28', NULL)").run();
+};
+const REC_ROW = { id: 'rec-rent', name: 'Rent', amount_cents: -65000, category_id: 'rent', account_id: 'checking', schedule: 'monthly', start_date: '2027-01-31' };
+const POST_ROWS = [
+  { recurring_id: 'rec-rent', due_date: '2027-01-31', transaction_id: 'demo-0028' },
+  { recurring_id: 'rec-rent', due_date: '2027-02-28', transaction_id: null },
+];
+const rows = (app, sql) => app.db.prepare(sql).all().map((r) => ({ ...r }));
 
 describe('state', () => {
   let app;
@@ -366,10 +379,13 @@ describe('setup, demo, delete and backup', () => {
     const app = await startTestApp({ demo: true });
     try {
       app.db.prepare("INSERT INTO category_rules (store_key, category_id) VALUES ('shop', 'other')").run();
+      addRecurring(app);
       assert.equal((await app.post('/api/data/delete-all', {})).status, 400);
       assert.equal(count(app, 'transactions'), 184);
+      assert.equal(app.db.prepare("SELECT COUNT(*) AS n FROM recurring WHERE id = 'rec-rent'").get().n, 1);
+      assert.equal(app.db.prepare("SELECT COUNT(*) AS n FROM recurring_posts WHERE recurring_id = 'rec-rent'").get().n, 2);
       assert.equal((await app.post('/api/data/delete-all', { confirm: true })).status, 200);
-      for (const table of ['transactions', 'accounts', 'settings', 'category_rules', 'ai_log', 'budgets']) assert.equal(count(app, table), 0, table);
+      for (const table of ['transactions', 'accounts', 'settings', 'category_rules', 'ai_log', 'budgets', 'recurring', 'recurring_posts']) assert.equal(count(app, table), 0, table);
       assert.equal((await state(app)).setupDone, false);
     } finally {
       await app.close();
@@ -380,16 +396,22 @@ describe('setup, demo, delete and backup', () => {
     const app = await startTestApp({ demo: true });
     try {
       app.db.prepare("INSERT INTO category_rules (store_key, category_id) VALUES ('shop', 'other')").run();
+      addRecurring(app);
       const backup = await app.get('/api/backup');
       assert.equal(backup.status, 200);
       assert.match(backup.headers.get('content-disposition'), /attachment; filename="spendsafe-backup-\d{4}-\d{2}-\d{2}\.json"/);
+      assert.equal(backup.json.version, 2);
       assert.equal(backup.json.tables.transactions.length, 184);
+      assert.deepEqual(backup.json.tables.recurring.filter((r) => r.id === 'rec-rent'), [REC_ROW]);
+      assert.deepEqual(backup.json.tables.recurring_posts.filter((r) => r.recurring_id === 'rec-rent'), POST_ROWS);
       await app.post('/api/data/delete-all', { confirm: true });
       assert.equal(count(app, 'transactions'), 0);
       const restored = await app.post('/api/restore', backup.json);
       assert.equal(restored.status, 200);
       assert.equal(count(app, 'transactions'), 184);
       assert.equal(count(app, 'category_rules'), 1);
+      assert.deepEqual(rows(app, "SELECT * FROM recurring WHERE id = 'rec-rent'"), [REC_ROW]);
+      assert.deepEqual(rows(app, "SELECT * FROM recurring_posts WHERE recurring_id = 'rec-rent' ORDER BY due_date"), POST_ROWS);
       assert.equal((await state(app)).safeToSpend.amountCents, 144522);
     } finally {
       await app.close();
@@ -413,6 +435,83 @@ describe('setup, demo, delete and backup', () => {
       assert.equal((await app.post('/api/restore', orphan)).status, 400);
       assert.equal(count(app, 'transactions'), 184);
       assert.equal(count(app, 'accounts'), 5);
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('a version-1 backup from before the upgrade restores, with no recurring items', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      addRecurring(app);
+      const v1 = structuredClone((await app.get('/api/backup')).json);
+      delete v1.tables.recurring;
+      delete v1.tables.recurring_posts;
+      v1.version = 1;
+      const restored = await app.post('/api/restore', v1);
+      assert.equal(restored.status, 200);
+      assert.equal(count(app, 'transactions'), 184);
+      assert.equal(count(app, 'accounts'), 5);
+      assert.equal(count(app, 'recurring'), 0);
+      assert.equal(count(app, 'recurring_posts'), 0);
+      const s = await state(app);
+      assert.equal(s.safeToSpend.amountCents, 144522);
+      assert.equal(s.safeToSpend.unbilledCardCents, 10631);
+      assert.equal(s.balances.checking, 153938);
+      assert.equal(s.balances.cash, 84);
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('a version-1 backup that still has recurring tables restores them', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      addRecurring(app);
+      const v1 = structuredClone((await app.get('/api/backup')).json);
+      v1.version = 1;
+      assert.equal((await app.post('/api/restore', v1)).status, 200);
+      assert.deepEqual(rows(app, "SELECT * FROM recurring WHERE id = 'rec-rent'"), [REC_ROW]);
+      assert.deepEqual(rows(app, "SELECT * FROM recurring_posts WHERE recurring_id = 'rec-rent' ORDER BY due_date"), POST_ROWS);
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('a backup missing a table, or of an unknown version, gets 400 and changes nothing', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      addRecurring(app);
+      const backup = (await app.get('/api/backup')).json;
+
+      const noRecurring = structuredClone(backup);
+      delete noRecurring.tables.recurring;
+      assert.equal((await app.post('/api/restore', noRecurring)).status, 400);
+
+      const noPosts = structuredClone(backup);
+      delete noPosts.tables.recurring_posts;
+      assert.equal((await app.post('/api/restore', noPosts)).status, 400);
+
+      const v1NoBills = structuredClone(backup);
+      v1NoBills.version = 1;
+      delete v1NoBills.tables.recurring;
+      delete v1NoBills.tables.recurring_posts;
+      delete v1NoBills.tables.bills;
+      assert.equal((await app.post('/api/restore', v1NoBills)).status, 400);
+
+      const v3 = structuredClone(backup);
+      v3.version = 3;
+      assert.equal((await app.post('/api/restore', v3)).status, 400);
+
+      const v1BadRecurring = structuredClone(backup);
+      v1BadRecurring.version = 1;
+      v1BadRecurring.tables.recurring = 'nope';
+      assert.equal((await app.post('/api/restore', v1BadRecurring)).status, 400);
+
+      assert.equal(count(app, 'transactions'), 184);
+      assert.equal(count(app, 'accounts'), 5);
+      assert.deepEqual(rows(app, "SELECT * FROM recurring WHERE id = 'rec-rent'"), [REC_ROW]);
+      assert.deepEqual(rows(app, "SELECT * FROM recurring_posts WHERE recurring_id = 'rec-rent' ORDER BY due_date"), POST_ROWS);
     } finally {
       await app.close();
     }
