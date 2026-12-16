@@ -4,7 +4,7 @@ import { openDb, inTransaction } from '../src/db.mjs';
 
 const TABLES = [
   'accounts', 'ai_log', 'bills', 'budgets', 'card_statements',
-  'category_rules', 'expected_income', 'income_sources', 'settings', 'transactions',
+  'category_rules', 'expected_income', 'income_sources', 'recurring', 'settings', 'transactions',
 ];
 
 function addAccount(db, id = 'checking') {

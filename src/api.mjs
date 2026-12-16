@@ -210,13 +210,19 @@ const setupBody = z.strictObject({
   })).max(5).default([]),
 });
 
-const STARTER_BUDGETS = {
-  dorm: { groceries: 4000, 'eating-out': 6000, 'coffee-snacks': 3000, 'going-out': 4000, subscriptions: 1500, transport: 2500 },
-  apartment: { groceries: 16000, 'eating-out': 8000, 'coffee-snacks': 3000, 'going-out': 4000, subscriptions: 1500, transport: 4000 },
-};
-const INCOME_NAMES = { paycheck: 'Paycheck', family: 'Money from family', 'aid-refund': 'Financial aid refund' };
+  const STARTER_BUDGETS = {
+    dorm: { groceries: 4000, 'eating-out': 6000, 'coffee-snacks': 3000, 'going-out': 4000, subscriptions: 1500, transport: 2500 },
+    apartment: { groceries: 16000, 'eating-out': 8000, 'coffee-snacks': 3000, 'going-out': 4000, subscriptions: 1500, transport: 4000 },
+  };
+  const INCOME_NAMES = { paycheck: 'Paycheck', family: 'Money from family', 'aid-refund': 'Financial aid refund' };
 
-// ---- The router ------------------------------------------------------------------------
+  const createRecurring = z.strictObject({
+    name: z.string().trim().min(1).max(120), categoryId: idField.nullish(), accountId: idField.nullish(),
+    schedule: z.enum(SCHEDULES), kind: z.enum(['spend', 'income']), dayOfMonth: z.number().int().min(1).max(31).optional(),
+    ...moneyFields('amount'),
+  }).refine((data) => data.schedule !== 'monthly' || data.dayOfMonth !== undefined, 'Enter the day of the month.');
+
+  // ---- The router ------------------------------------------------------------------------
 
 export function createApi({ db, ai = null, today = () => todayLocal() }) {
   const router = express.Router();
@@ -228,6 +234,8 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
 
   const parse = (schema, body) => schema.parse(body ?? {});
   const one = (sql, ...params) => db.prepare(sql).get(...params);
+
+  const recurringRow = (r) => ({ ...r, amountCents: Math.abs(r.amount_cents), dayOfMonth: r.day_of_month });
 
   router.get('/state', (req, res) => {
     const day = today();
@@ -511,6 +519,29 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
     } catch {
       throw notABackup;
     }
+    res.json({ ok: true });
+  });
+
+  // -- backup, restore, recurring
+  router.get('/recurring', (req, res) => {
+    res.json(db.prepare('SELECT * FROM recurring ORDER BY name').all().map(recurringRow));
+  });
+
+  router.post('/recurring', (req, res) => {
+    const body = parse(createRecurring, req.body);
+    if (body.accountId) requireAccount(db, body.accountId);
+    if (body.categoryId && !SPENDING_IDS.has(body.categoryId) && !INCOME_IDS.has(body.categoryId)) throw bad('Unknown category.');
+    const amount = resolveCents(body, 'amount');
+    if (amount === undefined) throw bad('Enter an amount.');
+    const id = randomUUID();
+    db.prepare('INSERT INTO recurring (id, name, amount_cents, category_id, account_id, schedule, kind, day_of_month) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(id, body.name, amount, body.categoryId ?? null, body.accountId ?? null, body.schedule, body.kind, body.dayOfMonth ?? null);
+    res.status(201).json(recurringRow(one('SELECT * FROM recurring WHERE id = ?', id)));
+  });
+
+  router.delete('/recurring/:id', (req, res) => {
+    const result = db.prepare('DELETE FROM recurring WHERE id = ?').run(req.params.id);
+    if (result.changes === 0) throw new HttpError(404, 'That recurring item was not found.');
     res.json({ ok: true });
   });
 
