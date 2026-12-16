@@ -4,6 +4,8 @@ import { openDb } from '../src/db.mjs';
 import { loadDemo, readDemoFile } from '../src/demo.mjs';
 import { addDays } from '../src/dates.mjs';
 import { balances, nextIncome, safeToSpend } from '../src/money.mjs';
+import { createRecurring, postDueRecurring } from '../src/recurring.mjs';
+import { runQuery } from '../src/queries.mjs';
 
 let db;
 before(() => {
@@ -226,4 +228,91 @@ test('the demo statements were all paid except the open one, and the state shows
   } finally {
     await app.close();
   }
+});
+
+// ---- recurring items -----------------------------------------------------------------------------
+// Until a due date posts it is a bill; once it posts it is a spend transaction. Never both, never neither.
+
+function recurringDb({ schedule = 'monthly', startDate = '2026-12-16', amountCents = 30000, accountId = 'checking' } = {}) {
+  const d = fresh({ checking: 100000 });
+  addSource(d, 'biweekly', '2026-12-04'); // next payday 2026-12-18
+  createRecurring(d, { name: 'Rent', amountCents, categoryId: 'rent', accountId, schedule, startDate });
+  return d;
+}
+
+test('a recurring item on checking counts before next income, once', () => {
+  const d = recurringDb();
+  const before = safeToSpend(d, TODAY);
+  assert.equal(before.amountCents, 70000);
+  assert.deepEqual(before.bills, [{ name: 'Rent', amountCents: 30000, dueDate: '2026-12-16' }]);
+  assert.equal(postDueRecurring(d, '2026-12-16'), 1);
+  const after = safeToSpend(d, '2026-12-16');
+  assert.equal(after.spendableCents, 70000);
+  assert.deepEqual(after.bills, []);
+  assert.equal(after.billsCents, 0);
+  assert.equal(after.amountCents, 70000);
+  // posting again changes nothing
+  assert.equal(postDueRecurring(d, '2026-12-16'), 0);
+  assert.equal(safeToSpend(d, '2026-12-16').amountCents, 70000);
+});
+
+test('a due date of today that has not posted yet still counts', () => {
+  const s = safeToSpend(recurringDb(), '2026-12-16');
+  assert.equal(s.billsCents, 30000);
+  assert.equal(s.spendableCents, 100000);
+  assert.equal(s.amountCents, 70000);
+});
+
+test('a due date on the next payday is not counted, the day before is', () => {
+  const onPayday = safeToSpend(recurringDb({ startDate: '2026-12-18' }), TODAY);
+  assert.equal(onPayday.billsCents, 0);
+  assert.equal(onPayday.amountCents, 100000);
+  const dayBefore = safeToSpend(recurringDb({ startDate: '2026-12-17' }), TODAY);
+  assert.equal(dayBefore.billsCents, 30000);
+  assert.equal(dayBefore.amountCents, 70000);
+});
+
+test('due dates missed while the app was closed count as overdue until they post, then never again', () => {
+  // weekly from 2026-11-23: 11-23, 11-30, 12-07 and 12-14 (today) are all unposted; 12-21 is after payday
+  const d = recurringDb({ schedule: 'weekly', startDate: '2026-11-23', amountCents: 10000 });
+  const before = safeToSpend(d, TODAY);
+  assert.deepEqual(before.bills.map((b) => [b.dueDate, b.amountCents]), [
+    ['2026-11-23', 10000], ['2026-11-30', 10000], ['2026-12-07', 10000], ['2026-12-14', 10000],
+  ]);
+  assert.equal(before.amountCents, 60000);
+  assert.equal(postDueRecurring(d, TODAY), 4);
+  const after = safeToSpend(d, TODAY);
+  assert.deepEqual([after.spendableCents, after.billsCents, after.amountCents], [60000, 0, 60000]);
+  assert.equal(postDueRecurring(d, TODAY), 0);
+  assert.equal(safeToSpend(d, TODAY).amountCents, 60000);
+});
+
+test('a recurring item on cash counts like one on checking', () => {
+  assert.equal(safeToSpend(recurringDb({ accountId: 'cash' }), TODAY).billsCents, 30000);
+});
+
+test('a card or meal-plan recurring item is never a bill', () => {
+  const d = fresh({ checking: 100000 });
+  addSource(d, 'biweekly', '2026-12-04');
+  d.prepare("INSERT INTO accounts (id, name, type, unit, opening_cents, opening_date) VALUES ('card', 'Card', 'credit_card', 'usd', 0, '2026-08-17')").run();
+  d.prepare("INSERT INTO accounts (id, name, type, unit, opening_cents, opening_date) VALUES ('dining', 'Dining dollars', 'meal_plan', 'usd', 30000, '2026-08-17')").run();
+  createRecurring(d, { name: 'Streaming', amountCents: 1599, accountId: 'card', schedule: 'monthly', startDate: '2026-12-16' });
+  createRecurring(d, { name: 'Meal top-up', amountCents: 2500, accountId: 'dining', schedule: 'weekly', startDate: '2026-12-16' });
+  const before = safeToSpend(d, TODAY);
+  assert.deepEqual([before.billsCents, before.unbilledCardCents, before.amountCents], [0, 0, 100000]);
+  assert.equal(postDueRecurring(d, '2026-12-16'), 2);
+  const after = safeToSpend(d, '2026-12-16');
+  assert.deepEqual([after.billsCents, after.unbilledCardCents, after.amountCents], [0, 1599, 100000]);
+});
+
+test('a recurring item listed by upcomingBills', () => {
+  const d = recurringDb();
+  addBill(d, 'gym', 2000, '2026-12-16');
+  const r = runQuery(d, 'upcomingBills', { days: 7 }, TODAY);
+  assert.deepEqual(r.bills.map((b) => [b.name, b.amountCents, b.dueDate]), [['Bill gym', 2000, '2026-12-16'], ['Rent', 30000, '2026-12-16']]);
+  assert.equal(r.totalCents, 32000);
+  // the next one, 2027-01-16, is 33 days out
+  assert.equal(runQuery(d, 'upcomingBills', { days: 1 }, TODAY).bills.length, 0);
+  postDueRecurring(d, '2026-12-16');
+  assert.deepEqual(runQuery(d, 'upcomingBills', { days: 7 }, '2026-12-16').bills.map((b) => b.name), ['Bill gym']);
 });

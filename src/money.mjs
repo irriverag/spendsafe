@@ -2,6 +2,7 @@
 // no AI, no floats, integer cents everywhere.
 
 import { addDays, nextScheduledDate } from './dates.mjs';
+import { unpostedRecurringDue } from './recurring.mjs';
 
 const NO_INCOME_DAYS = 30;
 
@@ -65,6 +66,7 @@ export function statementAmountsDue(db) {
  * Unpaid bills and credit card statements due on or after `from` and before `before`,
  * soonest first. With `from` null there is no start: overdue ones that are still unpaid count too.
  * Card statements count on their due date, as bills named "<card> statement".
+ * Recurring items on checking or cash count on each due date that hasn't posted yet.
  */
 export function billsDue(db, from, before) {
   const statementDue = statementAmountsDue(db);
@@ -80,6 +82,7 @@ export function billsDue(db, from, before) {
     `).all(start, before)
       .map((s) => ({ name: s.name, amountCents: statementDue.get(s.id), dueDate: s.dueDate }))
       .filter((s) => s.amountCents > 0),
+    ...unpostedRecurringDue(db, from, before),
   ].map((b) => ({ name: b.name, amountCents: b.amountCents, dueDate: b.dueDate }));
   bills.sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   return bills;
