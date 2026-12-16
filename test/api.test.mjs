@@ -77,7 +77,7 @@ describe('transactions', () => {
     assert.ok(res.json.every((t) => t.date.startsWith('2026-11')));
     const dates = res.json.map((t) => t.date);
     assert.deepEqual(dates, [...dates].sort().reverse());
-    assert.deepEqual(Object.keys(res.json[0]).sort(), ['accountId', 'amountCents', 'categoryId', 'date', 'id', 'kind', 'note', 'store', 'transferAccountId']);
+    assert.deepEqual(Object.keys(res.json[0]).sort(), ['accountId', 'amountCents', 'categoryId', 'date', 'id', 'kind', 'note', 'recurringId', 'store', 'transferAccountId']);
   });
 
   test('a bad month is a 400', async () => {
@@ -515,5 +515,125 @@ describe('setup, demo, delete and backup', () => {
     } finally {
       await app.close();
     }
+  });
+});
+
+describe('recurring items', () => {
+  const body = (extra = {}) => ({ name: 'Gym', amount: '20', accountId: 'checking', categoryId: 'subscriptions', schedule: 'monthly', startDate: '2026-12-16', ...extra });
+  const counts = (app) => ({
+    recurring: app.db.prepare('SELECT COUNT(*) AS n FROM recurring').get().n,
+    transactions: app.db.prepare('SELECT COUNT(*) AS n FROM transactions').get().n,
+    bills: app.db.prepare('SELECT COUNT(*) AS n FROM bills').get().n,
+  });
+  const safe = async (app) => (await app.get('/api/state')).json.safeToSpend.amountCents;
+
+  test('a POST from checking is listed with its next due date', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      const res = await app.post('/api/recurring', body());
+      assert.equal(res.status, 201);
+      assert.equal(res.json.amountCents, -2000);
+      assert.equal(res.json.nextDueDate, '2026-12-16');
+      const list = (await app.get('/api/recurring')).json.filter((i) => i.name === 'Gym');
+      assert.equal(list.length, 1);
+      assert.equal(list[0].nextDueDate, '2026-12-16');
+    } finally { await app.close(); }
+  });
+
+  test('safe to spend drops by the amount when it starts before next income, not after', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      const before = await safe(app);
+      assert.equal((await app.post('/api/recurring', body({ startDate: '2026-12-18' }))).status, 201);
+      assert.equal(await safe(app), before);
+      assert.equal((await app.post('/api/recurring', body({ startDate: '2026-12-16' }))).status, 201);
+      assert.equal(await safe(app), before - 2000);
+    } finally { await app.close(); }
+  });
+
+  test('an item starting today posts at once and the transaction links back', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      const res = await app.post('/api/recurring', body({ startDate: '2026-12-14' }));
+      assert.equal(res.status, 201);
+      assert.equal(res.json.nextDueDate, '2027-01-14');
+      const tx = (await app.get('/api/transactions?month=2026-12')).json.find((t) => t.recurringId === res.json.id);
+      assert.ok(tx);
+      assert.equal(tx.amountCents, -2000);
+      assert.equal(tx.date, '2026-12-14');
+      const plain = (await app.get('/api/transactions')).json.filter((t) => t.recurringId === null);
+      assert.ok(plain.length > 0);
+    } finally { await app.close(); }
+  });
+
+  test('every 400 saves nothing', async () => {
+    const app = await startTestApp({ demo: true });
+    app.db.prepare("INSERT INTO accounts (id, name, type, unit, opening_cents, opening_date) VALUES ('meals', 'Meal plan', 'meal_plan', 'usd', 0, '2026-09-01')").run();
+    try {
+      const start = counts(app);
+      const cases = [
+        [body({ accountId: 'savings' }), 'Repeating bills can come from checking, cash or a credit card.'],
+        [body({ accountId: 'meals' }), 'Repeating bills can come from checking, cash or a credit card.'],
+        [body({ startDate: '2026-12-13' }), 'Pick today or a later date. Spendsafe adds it from then on.'],
+        [body({ startDate: '2026-02-30' }), null],
+        [body({ amount: '0' }), null],
+        [body({ amount: '12.345' }), null],
+        [body({ amountCents: 12.5, amount: undefined }), null],
+        [body({ nope: 1 }), null],
+        [body({ replacesBillId: 'no-such-bill' }), 'That bill was not found or is already paid.'],
+      ];
+      for (const [payload, message] of cases) {
+        const res = await app.post('/api/recurring', payload);
+        assert.equal(res.status, 400, JSON.stringify(payload));
+        if (message) assert.equal(res.json.error, message);
+        assert.deepEqual(counts(app), start);
+      }
+    } finally { await app.close(); }
+  });
+
+  test('a paid bill can not be replaced', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      app.db.prepare("UPDATE bills SET paid = 1 WHERE id = 'phone-jan'").run();
+      const start = counts(app);
+      const res = await app.post('/api/recurring', body({ replacesBillId: 'phone-jan' }));
+      assert.equal(res.status, 400);
+      assert.equal(res.json.error, 'That bill was not found or is already paid.');
+      assert.deepEqual(counts(app), start);
+    } finally { await app.close(); }
+  });
+
+  test('replacesBillId deletes the demo Phone bill', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      const res = await app.post('/api/recurring', body({ name: 'Phone bill', amount: '35', startDate: '2027-01-10', replacesBillId: 'phone-jan' }));
+      assert.equal(res.status, 201);
+      assert.equal(app.db.prepare("SELECT COUNT(*) AS n FROM bills WHERE id = 'phone-jan'").get().n, 0);
+    } finally { await app.close(); }
+  });
+
+  test('PATCH changes the amount, 404 for an unknown id; DELETE then 404', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      const { json: item } = await app.post('/api/recurring', body({ startDate: '2026-12-20' }));
+      const patched = await app.patch(`/api/recurring/${item.id}`, { amount: '25' });
+      assert.equal(patched.status, 200);
+      assert.equal(patched.json.amountCents, -2500);
+      assert.equal((await app.patch(`/api/recurring/${item.id}`, { accountId: 'savings' })).status, 400);
+      assert.equal((await app.patch(`/api/recurring/${item.id}`, { schedule: 'weekly' })).status, 400);
+      assert.equal((await app.patch('/api/recurring/nope', { amount: '25' })).status, 404);
+      assert.equal((await app.del(`/api/recurring/${item.id}`)).status, 200);
+      assert.equal((await app.del(`/api/recurring/${item.id}`)).status, 404);
+    } finally { await app.close(); }
+  });
+
+  test('GET routes never post', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      app.db.prepare("INSERT INTO recurring (id, name, amount_cents, category_id, account_id, schedule, start_date) VALUES ('late', 'Late', -500, NULL, 'checking', 'weekly', '2026-12-01')").run();
+      const start = counts(app);
+      await app.get('/api/state'); await app.get('/api/recurring'); await app.get('/api/transactions');
+      assert.deepEqual(counts(app), start);
+    } finally { await app.close(); }
   });
 });

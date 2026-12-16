@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { openDb } from './db.mjs';
 import { todayLocal } from './dates.mjs';
 import { createApi, errorHandler, isSetupDone } from './api.mjs';
+import { postDueRecurring } from './recurring.mjs';
 import { getProvider } from './ai/index.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -69,11 +70,27 @@ export function createApp({ db, port = 0, ai = null, today = () => todayLocal() 
 }
 
 export function start({ port = PORT, db = openDb(join(ROOT, 'data', 'spendsafe.db')), today, ai = null } = {}) {
+  const todayFn = today ?? todayLocal;
   const app = createApp({ db, port, ai, today });
+  // Missed due dates post now, and again every hour while the app stays open.
+  postDueRecurring(db, todayFn());
   return new Promise((resolveStart, reject) => {
     const server = app.listen(port, HOST);
+    // A failure here must never take the server down; the next hour (or restart) tries again.
+    const timer = setInterval(() => {
+      try {
+        postDueRecurring(db, todayFn());
+      } catch (error) {
+        console.error(`Could not add today's repeating bills: ${error.message}`);
+      }
+    }, 60 * 60 * 1000);
+    timer.unref();
+    server.once('close', () => clearInterval(timer));
     server.once('listening', () => resolveStart(server));
-    server.once('error', reject);
+    server.once('error', (error) => {
+      clearInterval(timer);
+      reject(error);
+    });
   });
 }
 

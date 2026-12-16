@@ -132,3 +132,17 @@ test('the outside-hosts scan would catch a real URL', () => {
   const hits = [...withoutComments(sample).matchAll(/https?:\/\/([^\s'"`)<>/:]+)/g)].map((m) => m[1]);
   assert.deepEqual(hits, ['api.example.com']);
 });
+
+test('start() posts due recurring items before the first request', async () => {
+  const { openDb } = await import('../src/db.mjs');
+  const { start } = await import('../src/server.mjs');
+  const db = openDb();
+  db.prepare("INSERT INTO accounts (id, name, type, unit, opening_cents, opening_date) VALUES ('checking', 'Checking', 'checking', 'usd', 0, '2026-12-01')").run();
+  db.prepare("INSERT INTO recurring (id, name, amount_cents, category_id, account_id, schedule, start_date) VALUES ('r1', 'Gym', -2000, NULL, 'checking', 'monthly', '2026-12-01')").run();
+  const server = await start({ port: 0, db, today: () => '2026-12-14' });
+  try {
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM transactions').get().n, 1);
+  } finally {
+    await new Promise((resolve) => { server.close(() => resolve()); server.closeAllConnections?.(); });
+  }
+});

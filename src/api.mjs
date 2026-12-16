@@ -10,6 +10,7 @@ import { z, ZodError } from 'zod';
 import { inTransaction } from './db.mjs';
 import { addDays, monthOf, todayLocal } from './dates.mjs';
 import { balances, nextIncome, safeToSpend, statementAmountsDue } from './money.mjs';
+import { createRecurring, deleteRecurring, listRecurring, postDueRecurring, updateRecurring } from './recurring.mjs';
 import { parseMoneyInput } from './format.mjs';
 import { clearAll, loadDemo, readDemoFile } from './demo.mjs';
 import { learnRule, suggestCategory } from './categorize.mjs';
@@ -180,6 +181,14 @@ const patchBill = z.strictObject({
   name: z.string().trim().min(1).max(120).optional(), dueDate: dateField.optional(), accountId: idField.nullish(),
   paid: z.boolean().optional(), ...moneyFields('amount'),
 });
+const recurringName = z.string().trim().min(1).max(120);
+const createRecurringBody = z.strictObject({
+  name: recurringName, categoryId: z.string().max(60).nullish(), accountId: idField,
+  schedule: z.enum(SCHEDULES), startDate: dateField, replacesBillId: idField.nullish(), ...moneyFields('amount'),
+});
+const patchRecurringBody = z.strictObject({
+  name: recurringName.optional(), categoryId: z.string().max(60).nullish(), accountId: idField.optional(), ...moneyFields('amount'),
+});
 const createIncomeSource = z.strictObject({
   name: z.string().trim().min(1).max(80), categoryId: z.string().max(60).nullish(), accountId: idField.nullish(),
   schedule: z.enum(SCHEDULES), lastPaid: dateField, ...moneyFields('typical'),
@@ -263,10 +272,12 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
   // -- transactions
   router.get('/transactions', (req, res) => {
     const query = z.strictObject({ month: monthField.optional() }).parse(req.query);
+    const select = `SELECT t.*, rp.recurring_id AS recurring_id FROM transactions t
+      LEFT JOIN recurring_posts rp ON rp.transaction_id = t.id`;
     const rows = query.month
-      ? db.prepare('SELECT * FROM transactions WHERE substr(date, 1, 7) = ? ORDER BY date DESC, id DESC').all(query.month)
-      : db.prepare('SELECT * FROM transactions ORDER BY date DESC, id DESC').all();
-    res.json(rows.map(txRow));
+      ? db.prepare(`${select} WHERE substr(t.date, 1, 7) = ? ORDER BY t.date DESC, t.id DESC`).all(query.month)
+      : db.prepare(`${select} ORDER BY t.date DESC, t.id DESC`).all();
+    res.json(rows.map((r) => ({ ...txRow(r), recurringId: r.recurring_id ?? null })));
   });
 
   router.post('/transactions', (req, res) => {
@@ -352,6 +363,63 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
       body.paid === undefined ? existing.paid : (body.paid ? 1 : 0), req.params.id,
     );
     res.json(billRow(one('SELECT * FROM bills WHERE id = ?', req.params.id)));
+  });
+
+  // -- recurring items (rent, phone, subscriptions)
+  const recurringAccount = (accountId) => {
+    const account = requireAccount(db, accountId);
+    if (account.unit !== 'usd' || !['checking', 'cash', 'credit_card'].includes(account.type)) {
+      throw bad('Repeating bills can come from checking, cash or a credit card.');
+    }
+  };
+  const recurringCategory = (categoryId) => {
+    if (categoryId && !SPENDING_IDS.has(categoryId)) throw bad('Unknown category.');
+  };
+  const listedRecurring = (id) => listRecurring(db, today()).find((item) => item.id === id);
+
+  router.get('/recurring', (req, res) => res.json(listRecurring(db, today())));
+
+  router.post('/recurring', (req, res) => {
+    const body = parse(createRecurringBody, req.body);
+    recurringAccount(body.accountId);
+    recurringCategory(body.categoryId);
+    const amount = resolveCents(body, 'amount');
+    if (amount === undefined) throw bad('Enter an amount.');
+    if (body.startDate < today()) throw bad('Pick today or a later date. Spendsafe adds it from then on.');
+    if (body.replacesBillId) {
+      const bill = one('SELECT paid FROM bills WHERE id = ?', body.replacesBillId);
+      if (!bill || bill.paid !== 0) throw bad('That bill was not found or is already paid.');
+    }
+    let created;
+    try {
+      created = createRecurring(db, {
+        name: body.name, amountCents: amount, categoryId: body.categoryId ?? null,
+        accountId: body.accountId, schedule: body.schedule, startDate: body.startDate,
+      }, { replacesBillId: body.replacesBillId ?? null });
+    } catch (error) {
+      if (error instanceof RangeError) throw bad('That bill was not found or is already paid.');
+      throw error;
+    }
+    postDueRecurring(db, today());
+    res.status(201).json(listedRecurring(created.id));
+  });
+
+  router.patch('/recurring/:id', (req, res) => {
+    if (!one('SELECT id FROM recurring WHERE id = ?', req.params.id)) throw new HttpError(404, 'That repeating bill was not found.');
+    const body = parse(patchRecurringBody, req.body);
+    if (body.accountId !== undefined) recurringAccount(body.accountId);
+    recurringCategory(body.categoryId);
+    const amount = resolveCents(body, 'amount');
+    const updated = updateRecurring(db, req.params.id, {
+      name: body.name, amountCents: amount, categoryId: body.categoryId, accountId: body.accountId,
+    });
+    if (!updated) throw new HttpError(404, 'That repeating bill was not found.');
+    res.json(listedRecurring(req.params.id));
+  });
+
+  router.delete('/recurring/:id', (req, res) => {
+    if (!deleteRecurring(db, req.params.id)) throw new HttpError(404, 'That repeating bill was not found.');
+    res.json({ ok: true });
   });
 
   router.post('/income-sources', (req, res) => {
