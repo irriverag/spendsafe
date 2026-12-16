@@ -386,6 +386,8 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
     const amount = resolveCents(body, 'amount');
     if (amount === undefined) throw bad('Enter an amount.');
     if (body.startDate < today()) throw bad('Pick today or a later date. Spendsafe adds it from then on.');
+    // The recurring table only holds years 2000–2999 (its start_date CHECK).
+    if (body.startDate > '2999-12-31') throw bad('Pick a date before the year 3000.');
     if (body.replacesBillId) {
       const bill = one('SELECT paid FROM bills WHERE id = ?', body.replacesBillId);
       if (!bill || bill.paid !== 0) throw bad('That bill was not found or is already paid.');

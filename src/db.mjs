@@ -101,7 +101,9 @@ export const MIGRATIONS = [
     category_id TEXT,
     account_id TEXT NOT NULL REFERENCES accounts (id),
     schedule TEXT NOT NULL CHECK (schedule IN ('weekly', 'biweekly', 'semimonthly', 'monthly')),
-    start_date TEXT NOT NULL
+    -- IS, not =: SQLite's date() returns NULL for garbage, and a CHECK that is NULL passes.
+    -- 2000-2999 matches parse() in src/dates.mjs, which rejects years 0-99.
+    start_date TEXT NOT NULL CHECK (date(start_date) IS start_date AND start_date BETWEEN '2000-01-01' AND '2999-12-31')
   ) STRICT;
 
   CREATE TABLE recurring_posts (

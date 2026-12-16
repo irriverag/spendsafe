@@ -133,6 +133,30 @@ test('the outside-hosts scan would catch a real URL', () => {
   assert.deepEqual(hits, ['api.example.com']);
 });
 
+test('start() still listens when posting repeating bills fails at startup', async (t) => {
+  const { openDb } = await import('../src/db.mjs');
+  const { start } = await import('../src/server.mjs');
+  const db = openDb();
+  db.prepare("INSERT INTO accounts (id, name, type, unit, opening_cents, opening_date) VALUES ('checking', 'Checking', 'checking', 'usd', 0, '2026-01-01')").run();
+  db.prepare("INSERT INTO recurring (id, name, amount_cents, category_id, account_id, schedule, start_date) VALUES ('r1', 'Gym', -2000, NULL, 'checking', 'monthly', '2026-01-01')").run();
+  const errors = t.mock.method(console, 'error', () => {});
+  // The first call (the startup post) gets an impossible date, so posting throws; every later call is a real day.
+  let calls = 0;
+  const today = () => (calls++ === 0 ? '2026-02-30' : '2026-12-14');
+  const server = await start({ port: 0, db, today });
+  try {
+    assert.equal(calls, 1);
+    assert.equal(errors.mock.callCount(), 1);
+    assert.equal(errors.mock.calls[0].arguments[0], "Could not add today's repeating bills: Not a real calendar date: 2026-02-30");
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM transactions').get().n, 0);
+    const port = server.address().port;
+    const res = await fetch(`http://127.0.0.1:${port}/api/state`);
+    assert.equal(res.status, 200);
+  } finally {
+    await new Promise((resolve) => { server.close(() => resolve()); server.closeAllConnections?.(); });
+  }
+});
+
 test('start() posts due recurring items before the first request', async () => {
   const { openDb } = await import('../src/db.mjs');
   const { start } = await import('../src/server.mjs');

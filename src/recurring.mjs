@@ -129,11 +129,13 @@ export function postDueRecurring(db, today) {
  * Amounts are positive, the same as bills.
  */
 export function unpostedRecurringDue(db, from, before) {
-  const through = addDays(before, -1);
   const items = db.prepare(`
     SELECT r.id, r.name, r.amount_cents, r.schedule, r.start_date FROM recurring r JOIN accounts a ON a.id = r.account_id
     WHERE a.unit = 'usd' AND a.type IN ('checking', 'cash')
   `).all();
+  // With no items, never read `before`: a student with no repeating bills must not be affected by it.
+  if (items.length === 0) return [];
+  const through = addDays(before, -1);
   const out = [];
   for (const item of items) {
     const posted = postedDates(db, item.id);

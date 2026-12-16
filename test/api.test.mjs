@@ -478,6 +478,28 @@ describe('setup, demo, delete and backup', () => {
     }
   });
 
+  test('a backup with an impossible recurring start date gets 400 and changes nothing', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      const recurringBefore = rows(app, 'SELECT * FROM recurring ORDER BY id');
+      const postsBefore = rows(app, 'SELECT * FROM recurring_posts ORDER BY recurring_id, due_date');
+      assert.equal(recurringBefore.length, 2);
+      const backup = (await app.get('/api/backup')).json;
+      assert.equal(backup.version, 2);
+      const badDate = structuredClone(backup);
+      badDate.tables.recurring[0].start_date = '2026-02-30';
+      assert.equal((await app.post('/api/restore', badDate)).status, 400);
+      assert.equal(count(app, 'transactions'), 184);
+      assert.deepEqual(rows(app, 'SELECT * FROM recurring ORDER BY id'), recurringBefore);
+      assert.deepEqual(rows(app, 'SELECT * FROM recurring_posts ORDER BY recurring_id, due_date'), postsBefore);
+      const s = await app.get('/api/state');
+      assert.equal(s.status, 200);
+      assert.equal(s.json.safeToSpend.amountCents, 144522);
+    } finally {
+      await app.close();
+    }
+  });
+
   test('a backup missing a table, or of an unknown version, gets 400 and changes nothing', async () => {
     const app = await startTestApp({ demo: true });
     try {
@@ -576,6 +598,7 @@ describe('recurring items', () => {
         [body({ accountId: 'meals' }), 'Repeating bills can come from checking, cash or a credit card.'],
         [body({ startDate: '2026-12-13' }), 'Pick today or a later date. Spendsafe adds it from then on.'],
         [body({ startDate: '2026-02-30' }), null],
+        [body({ startDate: '3000-01-01' }), 'Pick a date before the year 3000.'],
         [body({ amount: '0' }), null],
         [body({ amount: '12.345' }), null],
         [body({ amountCents: 12.5, amount: undefined }), null],

@@ -157,6 +157,12 @@ test('a null category posts and projects fine', () => {
   assert.deepEqual([t.date, t.amount_cents, t.category_id, t.kind], ['2026-12-20', -2500, null, 'spend']);
 });
 
+test('unpostedRecurringDue with no items is empty and never reads the dates', () => {
+  // A restored expected_income row with a time on it must not break safe to spend for a student with no repeating bills.
+  assert.deepEqual(unpostedRecurringDue(openDb(), null, '2026-12-15T00:00'), []);
+  assert.deepEqual(unpostedRecurringDue(openDb(), '2026-12-14', '2026-12-15T00:00'), []);
+});
+
 test('unpostedRecurringDue counts from <= d < before, from the start date when from is null', () => {
   const db = setup();
   createRecurring(db, rent({ name: 'Phone', amountCents: 4000, accountId: 'cash', schedule: 'semimonthly', startDate: '2026-12-15' }));

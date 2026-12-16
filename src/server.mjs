@@ -73,17 +73,18 @@ export function start({ port = PORT, db = openDb(join(ROOT, 'data', 'spendsafe.d
   const todayFn = today ?? todayLocal;
   const app = createApp({ db, port, ai, today });
   // Missed due dates post now, and again every hour while the app stays open.
-  postDueRecurring(db, todayFn());
+  // A failure here must never stop the app or take the server down; the next hour (or restart) tries again.
+  const postNow = () => {
+    try {
+      postDueRecurring(db, todayFn());
+    } catch (error) {
+      console.error(`Could not add today's repeating bills: ${error.message}`);
+    }
+  };
+  postNow();
   return new Promise((resolveStart, reject) => {
     const server = app.listen(port, HOST);
-    // A failure here must never take the server down; the next hour (or restart) tries again.
-    const timer = setInterval(() => {
-      try {
-        postDueRecurring(db, todayFn());
-      } catch (error) {
-        console.error(`Could not add today's repeating bills: ${error.message}`);
-      }
-    }, 60 * 60 * 1000);
+    const timer = setInterval(postNow, 60 * 60 * 1000);
     timer.unref();
     server.once('close', () => clearInterval(timer));
     server.once('listening', () => resolveStart(server));

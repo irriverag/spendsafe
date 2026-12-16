@@ -110,6 +110,23 @@ test('recurring.schedule is checked', () => {
   assert.throws(() => db.prepare("INSERT INTO recurring (id, name, amount_cents, account_id, schedule, start_date) VALUES ('x', 'X', -100, 'checking', 'yearly', '2027-01-01')").run(), /CHECK constraint failed/);
 });
 
+test('recurring.start_date must be a real YYYY-MM-DD date in 2000-2999', () => {
+  const db = openDb();
+  addAccount(db);
+  const insert = db.prepare("INSERT INTO recurring (id, name, amount_cents, account_id, schedule, start_date) VALUES (?, 'X', -100, 'checking', 'monthly', ?)");
+  const bad = ['2026-02-30', '12/14/2026', '2026-12-14T00:00', '2026-12-14 ', '0050-01-01', '1999-12-31', '3000-01-01', '', '2026-1-05', 20261214];
+  for (const [i, startDate] of bad.entries()) {
+    assert.throws(() => insert.run(`bad-${i}`, startDate), /CHECK constraint failed/, JSON.stringify(startDate));
+  }
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM recurring').get().n, 0);
+  insert.run('ok-1', '2026-12-14');
+  insert.run('ok-2', '2028-02-29');
+  assert.deepEqual(db.prepare('SELECT id, start_date FROM recurring ORDER BY id').all().map((r) => ({ ...r })), [
+    { id: 'ok-1', start_date: '2026-12-14' },
+    { id: 'ok-2', start_date: '2028-02-29' },
+  ]);
+});
+
 test('deleting a posted transaction keeps the post with no transaction; deleting the item removes its posts', () => {
   const db = openDb();
   addAccount(db);
