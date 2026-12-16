@@ -697,10 +697,31 @@ describe('recurring items', () => {
         name: 'Bus ticket home for break', amount: '45', accountId: 'checking', schedule: 'monthly', startDate: '2026-12-20', replacesBillId: 'bus-home',
       });
       assert.equal(res.status, 400);
-      assert.equal(res.json.error, "That bill is due before this repeating bill starts, so it can't be replaced. Start it on or before the bill's due date, or keep both.");
+      assert.equal(res.json.error, "That bill is due before this repeating bill would first be added, so it can't be replaced. Pick an earlier start date, or keep both.");
       assert.deepEqual(counts(app), start);
       assert.deepEqual({ ...app.db.prepare("SELECT id, amount_cents, due_date, paid FROM bills WHERE id = 'bus-home'").get() },
         { id: 'bus-home', amount_cents: 4500, due_date: '2026-12-17', paid: 0 });
+      assert.equal(await safe(app), 144522);
+    } finally { await app.close(); }
+  });
+
+  test('twice a month from 12-16 first falls due on Jan 1, so it can not replace the 12-17 bus ticket', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      const start = counts(app);
+      const res = await app.post('/api/recurring', {
+        name: 'Bus ticket home for break', amount: '45', accountId: 'checking', schedule: 'semimonthly', startDate: '2026-12-16', replacesBillId: 'bus-home',
+      });
+      assert.equal(res.status, 400);
+      assert.equal(res.json.error, "That bill is due before this repeating bill would first be added, so it can't be replaced. Pick an earlier start date, or keep both.");
+      assert.deepEqual(counts(app), start);
+      assert.equal(await safe(app), 144522);
+      // from 12-15 it first falls due on 12-15, before payday: allowed, and the $45 still counts
+      const ok = await app.post('/api/recurring', {
+        name: 'Bus ticket home for break', amount: '45', accountId: 'checking', schedule: 'semimonthly', startDate: '2026-12-15', replacesBillId: 'bus-home',
+      });
+      assert.equal(ok.status, 201);
+      assert.equal(ok.json.nextDueDate, '2026-12-15');
       assert.equal(await safe(app), 144522);
     } finally { await app.close(); }
   });

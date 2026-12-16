@@ -44,6 +44,14 @@ function toItem(db, row, nextFrom) {
   };
 }
 
+/**
+ * True when an item with this schedule and start date first falls due on or before `date`.
+ * Not the same as startDate <= date: twice a month only falls on the 1st and 15th.
+ */
+export function firstDueBy(schedule, startDate, date) {
+  return dueDatesBetween(schedule, startDate, startDate, date).length > 0;
+}
+
 const getRow = (db, id) => db.prepare(`${SELECT_ITEM} WHERE id = ?`).get(id);
 
 /**
@@ -59,8 +67,8 @@ export function createRecurring(db, { name, amountCents, categoryId = null, acco
       const bill = db.prepare('SELECT paid, due_date FROM bills WHERE id = ?').get(replacesBillId);
       if (!bill) throw new RangeError('That bill does not exist.');
       if (bill.paid !== 0) throw new RangeError('That bill is already paid.');
-      // The first due date is the start date, so a later start would leave the bill's money uncounted.
-      if (startDate > bill.due_date) throw new RangeError('That bill is due before this repeating bill starts.');
+      // The item must first fall due by the bill's due date, or the bill's money would go uncounted.
+      if (!firstDueBy(schedule, startDate, bill.due_date)) throw new RangeError('That bill is due before this repeating bill would first be added.');
     }
     db.prepare('INSERT INTO recurring (id, name, amount_cents, category_id, account_id, schedule, start_date) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(id, name, -amountCents, categoryId, accountId, schedule, startDate);

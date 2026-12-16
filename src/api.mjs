@@ -10,7 +10,7 @@ import { z, ZodError } from 'zod';
 import { inTransaction } from './db.mjs';
 import { addDays, monthOf, todayLocal } from './dates.mjs';
 import { balances, nextIncome, safeToSpend, statementAmountsDue } from './money.mjs';
-import { createRecurring, deleteRecurring, listRecurring, postDueRecurring, updateRecurring } from './recurring.mjs';
+import { createRecurring, deleteRecurring, firstDueBy, listRecurring, postDueRecurring, updateRecurring } from './recurring.mjs';
 import { parseMoneyInput } from './format.mjs';
 import { clearAll, loadDemo, readDemoFile } from './demo.mjs';
 import { learnRule, suggestCategory } from './categorize.mjs';
@@ -403,8 +403,8 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
     if (body.replacesBillId) {
       const bill = one('SELECT paid, due_date FROM bills WHERE id = ?', body.replacesBillId);
       if (!bill || bill.paid !== 0) throw bad('That bill was not found or is already paid.');
-      if (body.startDate > bill.due_date) {
-        throw bad("That bill is due before this repeating bill starts, so it can't be replaced. Start it on or before the bill's due date, or keep both.");
+      if (!firstDueBy(body.schedule, body.startDate, bill.due_date)) {
+        throw bad("That bill is due before this repeating bill would first be added, so it can't be replaced. Pick an earlier start date, or keep both.");
       }
     }
     let created;

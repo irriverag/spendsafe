@@ -254,6 +254,21 @@ test('a bill due before the start date can not be replaced, and nothing is saved
   assert.equal(count(db, 'bills'), 0);
 });
 
+test('twice a month: the first real due date (1st or 15th), not the start date, must be on or before the bill', () => {
+  const db = setup();
+  db.prepare("INSERT INTO bills (id, name, amount_cents, due_date, account_id, paid) VALUES ('bus', 'Bus ticket', 4500, '2026-12-17', 'checking', 0)").run();
+  const bus = { name: 'Bus ticket', amountCents: 4500, categoryId: null, accountId: 'checking', schedule: 'semimonthly' };
+  // starts 12-16 or 12-17, but first falls due 2027-01-01: refused, nothing saved
+  assert.throws(() => createRecurring(db, { ...bus, startDate: '2026-12-16' }, { replacesBillId: 'bus' }), RangeError);
+  assert.throws(() => createRecurring(db, { ...bus, startDate: '2026-12-17' }, { replacesBillId: 'bus' }), RangeError);
+  assert.equal(count(db, 'recurring'), 0);
+  assert.equal(count(db, 'bills'), 1);
+  // starts 12-15, first falls due 12-15: allowed
+  createRecurring(db, { ...bus, startDate: '2026-12-15' }, { replacesBillId: 'bus' });
+  assert.equal(count(db, 'recurring'), 1);
+  assert.equal(count(db, 'bills'), 0);
+});
+
 test('without replacesBillId, bills are left alone', () => {
   const db = setup();
   db.prepare("INSERT INTO bills (id, name, amount_cents, due_date, account_id, paid) VALUES ('phone', 'Phone bill', 4500, '2026-12-20', 'checking', 0)").run();
