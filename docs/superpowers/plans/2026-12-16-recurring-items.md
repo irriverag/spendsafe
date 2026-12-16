@@ -48,7 +48,7 @@
   - `unbilledCardCents` = **10631**
   - checking = 153938
   - cash = 84
-  - on 2026-12-19: 127613
+  - on 2026-12-19: 123113 (127613 less the overdue $45.00 bus ticket, as test/money.test.mjs pins it)
 - Copy is plain and never shaming, and recommends no products.
 - Never read, print or commit `data/`. Tests use `openDb()` (`:memory:`) and the demo semester.
 - `npm test` must end with `fail 0`.
@@ -242,7 +242,7 @@ CREATE TABLE recurring_posts (
 
 - [ ] **Step 1: Failing tests:**
   - `demo.test`: two recurring items load.
-  - `money.test`, `demo recurring items leave the pinned values alone`: on 2026-12-14, 144522 / 10631; on 2026-12-19, 127613.
+  - `money.test`, `demo recurring items leave the pinned values alone`: on 2026-12-14, 144522 / 10631; on 2026-12-19, 123113 (127613 − 4500).
   - `money.test`, `the demo gym counts once January starts`: `safeToSpend(db,'2027-01-01').bills` includes `{ name: 'Campus gym', amountCents: 2000, dueDate: '2027-01-02' }` and no TuneBox.
   - `money.test`: on a copy of the demo, `postDueRecurring(copy,'2027-01-05')` → 2, then again → 0.
 - [ ] **Step 2:** Run. Expect FAIL.
