@@ -192,3 +192,20 @@ test('a version-1 database upgrades to version 2 and keeps its data and balances
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a transaction can be linked from only one recurring post; unlinked posts (NULL) can be many', () => {
+  const db = openDb();
+  addAccount(db);
+  db.prepare("INSERT INTO transactions (id, account_id, date, amount_cents, store, category_id, note, kind) VALUES ('t1', 'checking', '2026-12-14', -2000, 'Gym', NULL, '', 'spend')").run();
+  db.prepare("INSERT INTO recurring (id, name, amount_cents, category_id, account_id, schedule, start_date) VALUES ('r1', 'Gym', -2000, NULL, 'checking', 'monthly', '2026-12-14')").run();
+  const post = db.prepare('INSERT INTO recurring_posts (recurring_id, due_date, transaction_id) VALUES (?, ?, ?)');
+  post.run('r1', '2026-12-14', 't1');
+  assert.throws(() => post.run('r1', '2027-01-14', 't1'), /UNIQUE constraint failed: recurring_posts\.transaction_id/);
+  post.run('r1', '2027-02-14', null);
+  post.run('r1', '2027-03-14', null);
+  assert.deepEqual(db.prepare('SELECT due_date, transaction_id FROM recurring_posts ORDER BY due_date').all().map((r) => ({ ...r })), [
+    { due_date: '2026-12-14', transaction_id: 't1' },
+    { due_date: '2027-02-14', transaction_id: null },
+    { due_date: '2027-03-14', transaction_id: null },
+  ]);
+});

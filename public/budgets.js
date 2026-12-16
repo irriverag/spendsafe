@@ -138,7 +138,8 @@ function buildRecurringForm() {
         startDate: $('rec-start').value, accountId: $('rec-account').value, categoryId: $('rec-category').value || null,
       };
       const wanted = body.name.trim().toLowerCase();
-      const match = state.bills.find((b) => !b.paid && b.name.trim().toLowerCase() === wanted);
+      // Only a bill due on or after the start date can be replaced (the API refuses the rest); otherwise keep both.
+      const match = state.bills.find((b) => !b.paid && b.name.trim().toLowerCase() === wanted && body.startDate <= b.dueDate);
       if (match && confirm(`You already have a bill called "${match.name}" due ${formatDate(match.dueDate, { year: true })}. Replace it with this repeating bill? (Cancel keeps both.)`)) {
         body.replacesBillId = match.id;
       }
@@ -151,6 +152,20 @@ function buildRecurringForm() {
       showError($('recurring-error'), error);
     }
   });
+}
+
+/**
+ * Keeps the add form current with the fresh state, so a page left open past midnight never offers yesterday.
+ * Only the default moves: a date the student already typed stays until the form is reset.
+ */
+function refreshRecurringForm() {
+  const start = $('rec-start');
+  start.min = state.today;
+  start.defaultValue = state.today;
+  const account = $('rec-account');
+  const chosen = account.value;
+  clear(account, usdAccounts().map((a) => h('option', { value: a.id, text: a.name })));
+  if ([...account.options].some((o) => o.value === chosen)) account.value = chosen;
 }
 
 function renderRecurring(items) {
@@ -192,6 +207,7 @@ async function render() {
     state = await loadState();
     renderLimits();
     renderBills();
+    refreshRecurringForm();
     renderRecurring(await api('GET', '/api/recurring'));
   } catch (error) {
     showError($('page-error'), error);

@@ -500,6 +500,59 @@ describe('setup, demo, delete and backup', () => {
     }
   });
 
+  test('a backup with a bad date in any date column gets 400 and changes nothing', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      const backup = (await app.get('/api/backup')).json;
+      const snapshot = () => Object.fromEntries(['accounts', 'transactions', 'income_sources', 'expected_income', 'bills', 'card_statements', 'recurring', 'recurring_posts']
+        .map((t) => [t, rows(app, `SELECT * FROM ${t} ORDER BY 1, 2`)]));
+      const before = snapshot();
+      assert.deepEqual(before.expected_income.map((r) => r.date), ['2027-01-12']);
+      assert.ok(before.card_statements.length > 0);
+      assert.ok(before.income_sources.length > 0);
+
+      const broken = (table, column, value, index = 0) => {
+        const copy = structuredClone(backup);
+        copy.tables[table][index][column] = value;
+        return copy;
+      };
+      const cases = [
+        ['expected_income', 'date', '2026-12-16 '],
+        ['transactions', 'date', '2026-02-30'],
+        ['accounts', 'opening_date', '2026-8-17'],
+        ['income_sources', 'last_paid', 'yesterday'],
+        ['bills', 'due_date', '2026-12-17T00:00'],
+        ['card_statements', 'close_date', ''],
+        ['card_statements', 'due_date', 20261217],
+        ['recurring', 'start_date', ' 2027-01-02'],
+      ];
+      const results = [];
+      for (const [table, column, value] of cases) {
+        const res = await app.post('/api/restore', broken(table, column, value));
+        results.push(`${table}.${column}: ${res.status} ${res.json?.error}`);
+      }
+      assert.deepEqual(results, cases.map(([table, column]) => `${table}.${column}: 400 That file is not a Spendsafe backup, so nothing was changed.`));
+      // recurring_posts.due_date: the demo has no posts yet, so add one with a bad date
+      const withPost = structuredClone(backup);
+      withPost.tables.recurring_posts = [{ recurring_id: 'gym', due_date: '2027-02-31', transaction_id: null }];
+      assert.equal((await app.post('/api/restore', withPost)).status, 400);
+      // a row that is not an object is still a plain 400, not a crash
+      const nullRow = structuredClone(backup);
+      nullRow.tables.bills = [null];
+      assert.equal((await app.post('/api/restore', nullRow)).status, 400);
+
+      assert.deepEqual(snapshot(), before);
+      const s = await app.get('/api/state');
+      assert.equal(s.status, 200);
+      assert.equal(s.json.safeToSpend.amountCents, 144522);
+      // the untouched backup still restores
+      assert.equal((await app.post('/api/restore', backup)).status, 200);
+      assert.deepEqual(snapshot(), before);
+    } finally {
+      await app.close();
+    }
+  });
+
   test('a backup missing a table, or of an unknown version, gets 400 and changes nothing', async () => {
     const app = await startTestApp({ demo: true });
     try {
@@ -632,6 +685,94 @@ describe('recurring items', () => {
       const res = await app.post('/api/recurring', body({ name: 'Phone bill', amount: '35', startDate: '2027-01-10', replacesBillId: 'phone-jan' }));
       assert.equal(res.status, 201);
       assert.equal(app.db.prepare("SELECT COUNT(*) AS n FROM bills WHERE id = 'phone-jan'").get().n, 0);
+    } finally { await app.close(); }
+  });
+
+  test('a bill due before the repeating bill starts can not be replaced, and safe to spend does not move', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      assert.equal(await safe(app), 144522);
+      const start = counts(app);
+      const res = await app.post('/api/recurring', {
+        name: 'Bus ticket home for break', amount: '45', accountId: 'checking', schedule: 'monthly', startDate: '2026-12-20', replacesBillId: 'bus-home',
+      });
+      assert.equal(res.status, 400);
+      assert.equal(res.json.error, "That bill is due before this repeating bill starts, so it can't be replaced. Start it on or before the bill's due date, or keep both.");
+      assert.deepEqual(counts(app), start);
+      assert.deepEqual({ ...app.db.prepare("SELECT id, amount_cents, due_date, paid FROM bills WHERE id = 'bus-home'").get() },
+        { id: 'bus-home', amount_cents: 4500, due_date: '2026-12-17', paid: 0 });
+      assert.equal(await safe(app), 144522);
+    } finally { await app.close(); }
+  });
+
+  test('a bill can be replaced by a repeating bill starting on its due date', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      const res = await app.post('/api/recurring', body({ name: 'Phone bill', amount: '35', categoryId: 'phone', startDate: '2027-01-10', replacesBillId: 'phone-jan' }));
+      assert.equal(res.status, 201);
+      assert.equal(res.json.nextDueDate, '2027-01-10');
+      assert.equal(res.json.amountCents, -3500);
+      assert.equal(app.db.prepare("SELECT COUNT(*) AS n FROM bills WHERE id = 'phone-jan'").get().n, 0);
+      assert.equal(await safe(app), 144522);
+    } finally { await app.close(); }
+  });
+
+  test('a repeating bill on the card is not counted in safe to spend; the same on checking is', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      const card = await app.post('/api/recurring', body({ name: 'Card gym', accountId: 'card', startDate: '2026-12-16' }));
+      assert.equal(card.status, 201);
+      assert.equal(card.json.accountId, 'card');
+      let s = (await app.get('/api/state')).json.safeToSpend;
+      assert.deepEqual(s.bills.filter((b) => b.name === 'Card gym'), []);
+      assert.equal(s.amountCents, 144522);
+
+      assert.equal((await app.post('/api/recurring', body({ name: 'Checking gym', startDate: '2026-12-16' }))).status, 201);
+      s = (await app.get('/api/state')).json.safeToSpend;
+      assert.deepEqual(s.bills.filter((b) => b.name === 'Checking gym'), [{ name: 'Checking gym', amountCents: 2000, dueDate: '2026-12-16' }]);
+      assert.equal(s.amountCents, 142522);
+    } finally { await app.close(); }
+  });
+
+  test('an empty category is refused on POST and PATCH, like an unknown one, and nothing changes', async () => {
+    const app = await startTestApp({ demo: true });
+    try {
+      const start = counts(app);
+      const res = await app.post('/api/recurring', body({ categoryId: '' }));
+      assert.equal(res.status, 400);
+      assert.equal(res.json.error, 'Unknown category.');
+      assert.deepEqual(counts(app), start);
+
+      const { json: item } = await app.post('/api/recurring', body({ startDate: '2026-12-20' }));
+      const rowBefore = { ...app.db.prepare('SELECT * FROM recurring WHERE id = ?').get(item.id) };
+      assert.equal(rowBefore.category_id, 'subscriptions');
+      for (const categoryId of ['', 'no-such-category']) {
+        const patched = await app.patch(`/api/recurring/${item.id}`, { categoryId, amount: '99' });
+        assert.equal(patched.status, 400, JSON.stringify(categoryId));
+        assert.equal(patched.json.error, 'Unknown category.');
+        assert.deepEqual({ ...app.db.prepare('SELECT * FROM recurring WHERE id = ?').get(item.id) }, rowBefore);
+      }
+      // null still clears the category
+      const cleared = await app.patch(`/api/recurring/${item.id}`, { categoryId: null });
+      assert.equal(cleared.status, 200);
+      assert.equal(cleared.json.categoryId, null);
+    } finally { await app.close(); }
+  });
+
+  test('when posting fails after a POST, the item is still saved and the reply is 201', async (t) => {
+    const app = await startTestApp({ demo: true });
+    try {
+      const errors = t.mock.method(console, 'error', () => {});
+      app.db.exec("CREATE TRIGGER no_tx BEFORE INSERT ON transactions BEGIN SELECT RAISE(ABORT, 'boom'); END");
+      const res = await app.post('/api/recurring', body({ startDate: '2026-12-14' }));
+      assert.equal(res.status, 201);
+      assert.equal(res.json.name, 'Gym');
+      assert.equal(res.json.amountCents, -2000);
+      assert.equal(res.json.nextDueDate, '2026-12-14');
+      assert.equal(errors.mock.callCount(), 1);
+      assert.equal(errors.mock.calls[0].arguments[0], "Could not add today's repeating bills: boom");
+      assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM recurring_posts WHERE recurring_id = ?').get(res.json.id).n, 0);
+      assert.equal(count(app, 'transactions'), 184);
     } finally { await app.close(); }
   });
 

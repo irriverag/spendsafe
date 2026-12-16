@@ -30,6 +30,17 @@ const TABLES = [
 const BACKUP_VERSION = 2;
 // Tables a version-1 backup (made before recurring items existed) may leave out; they restore empty.
 const ADDED_IN_V2 = new Set(['recurring', 'recurring_posts']);
+// Every YYYY-MM-DD column (all NOT NULL). ai_log.at is a full timestamp, not a calendar date, so it is not here.
+const DATE_COLUMNS = {
+  accounts: ['opening_date'],
+  transactions: ['date'],
+  income_sources: ['last_paid'],
+  expected_income: ['date'],
+  bills: ['due_date'],
+  card_statements: ['close_date', 'due_date'],
+  recurring: ['start_date'],
+  recurring_posts: ['due_date'],
+};
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -372,8 +383,9 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
       throw bad('Repeating bills can come from checking, cash or a credit card.');
     }
   };
+  // undefined leaves it alone and null clears it; anything else, '' included, must be a spending category.
   const recurringCategory = (categoryId) => {
-    if (categoryId && !SPENDING_IDS.has(categoryId)) throw bad('Unknown category.');
+    if (categoryId !== undefined && categoryId !== null && !SPENDING_IDS.has(categoryId)) throw bad('Unknown category.');
   };
   const listedRecurring = (id) => listRecurring(db, today()).find((item) => item.id === id);
 
@@ -389,8 +401,11 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
     // The recurring table only holds years 2000–2999 (its start_date CHECK).
     if (body.startDate > '2999-12-31') throw bad('Pick a date before the year 3000.');
     if (body.replacesBillId) {
-      const bill = one('SELECT paid FROM bills WHERE id = ?', body.replacesBillId);
+      const bill = one('SELECT paid, due_date FROM bills WHERE id = ?', body.replacesBillId);
       if (!bill || bill.paid !== 0) throw bad('That bill was not found or is already paid.');
+      if (body.startDate > bill.due_date) {
+        throw bad("That bill is due before this repeating bill starts, so it can't be replaced. Start it on or before the bill's due date, or keep both.");
+      }
     }
     let created;
     try {
@@ -402,7 +417,12 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
       if (error instanceof RangeError) throw bad('That bill was not found or is already paid.');
       throw error;
     }
-    postDueRecurring(db, today());
+    // The item is saved; if posting fails now, startup or the hourly run adds it later.
+    try {
+      postDueRecurring(db, today());
+    } catch (error) {
+      console.error(`Could not add today's repeating bills: ${error.message}`);
+    }
     res.status(201).json(listedRecurring(created.id));
   });
 
@@ -574,6 +594,15 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
       if (Array.isArray(rows)) rowsOf[table] = rows;
       else if (body.version === 1 && ADDED_IN_V2.has(table) && rows === undefined) rowsOf[table] = [];
       else throw notABackup;
+    }
+    // A bad date would restore fine and then break every page, so check them all before changing anything.
+    for (const [table, columns] of Object.entries(DATE_COLUMNS)) {
+      for (const row of rowsOf[table]) {
+        if (typeof row !== 'object' || row === null) throw notABackup;
+        for (const column of columns) {
+          if (column in row && !(typeof row[column] === 'string' && isRealDate(row[column]))) throw notABackup;
+        }
+      }
     }
     try {
       inTransaction(db, () => {

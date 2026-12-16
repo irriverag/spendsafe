@@ -112,6 +112,8 @@ export const MIGRATIONS = [
     transaction_id TEXT REFERENCES transactions (id) ON DELETE SET NULL,
     PRIMARY KEY (recurring_id, due_date)
   ) STRICT;
+  -- One post per transaction. A unique index allows any number of NULLs (posts whose transaction was deleted).
+  CREATE UNIQUE INDEX recurring_posts_transaction ON recurring_posts (transaction_id);
   `,
 ];
 

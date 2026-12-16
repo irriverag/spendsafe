@@ -170,3 +170,28 @@ test('start() posts due recurring items before the first request', async () => {
     await new Promise((resolve) => { server.close(() => resolve()); server.closeAllConnections?.(); });
   }
 });
+
+test('the hourly timer posts what became due, using the day it runs on', async (t) => {
+  const { openDb } = await import('../src/db.mjs');
+  const { start } = await import('../src/server.mjs');
+  const db = openDb();
+  db.prepare("INSERT INTO accounts (id, name, type, unit, opening_cents, opening_date) VALUES ('checking', 'Checking', 'checking', 'usd', 0, '2026-12-01')").run();
+  db.prepare("INSERT INTO recurring (id, name, amount_cents, category_id, account_id, schedule, start_date) VALUES ('r1', 'Gym', -2000, NULL, 'checking', 'monthly', '2026-12-15')").run();
+  const posted = () => db.prepare('SELECT date, amount_cents, store FROM transactions ORDER BY date').all().map((r) => ({ ...r }));
+  // Only setInterval is mocked, so the real server still listens; the timer must exist before start() runs.
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  let day = '2026-12-14';
+  const server = await start({ port: 0, db, today: () => day });
+  try {
+    assert.deepEqual(posted(), []); // nothing due at startup
+    day = '2026-12-15'; // midnight passes while the app is open
+    t.mock.timers.tick(60 * 60 * 1000 - 1);
+    assert.deepEqual(posted(), []);
+    t.mock.timers.tick(1);
+    assert.deepEqual(posted(), [{ date: '2026-12-15', amount_cents: -2000, store: 'Gym' }]);
+    t.mock.timers.tick(60 * 60 * 1000); // the next hour adds nothing twice
+    assert.deepEqual(posted(), [{ date: '2026-12-15', amount_cents: -2000, store: 'Gym' }]);
+  } finally {
+    await new Promise((resolve) => { server.close(() => resolve()); server.closeAllConnections?.(); });
+  }
+});

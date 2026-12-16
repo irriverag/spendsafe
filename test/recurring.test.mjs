@@ -238,6 +238,22 @@ test('replacing a bill deletes it in the same step', () => {
   assert.deepEqual(db.prepare('SELECT id FROM bills ORDER BY id').all().map((r) => r.id), ['paid']);
 });
 
+test('a bill due before the start date can not be replaced, and nothing is saved', () => {
+  const db = setup();
+  db.prepare("INSERT INTO bills (id, name, amount_cents, due_date, account_id, paid) VALUES ('bus', 'Bus ticket', 4500, '2026-12-17', 'checking', 0)").run();
+  const bus = { name: 'Bus ticket', amountCents: 4500, categoryId: null, accountId: 'checking', schedule: 'monthly', startDate: '2026-12-18' };
+  // one day after the due date: refused
+  assert.throws(() => createRecurring(db, bus, { replacesBillId: 'bus' }), RangeError);
+  // across a year end too
+  assert.throws(() => createRecurring(db, { ...bus, startDate: '2027-01-01' }, { replacesBillId: 'bus' }), RangeError);
+  assert.equal(count(db, 'recurring'), 0);
+  assert.deepEqual(db.prepare('SELECT id, due_date FROM bills').all().map((r) => ({ ...r })), [{ id: 'bus', due_date: '2026-12-17' }]);
+  // on the due date itself: allowed
+  createRecurring(db, { ...bus, startDate: '2026-12-17' }, { replacesBillId: 'bus' });
+  assert.equal(count(db, 'recurring'), 1);
+  assert.equal(count(db, 'bills'), 0);
+});
+
 test('without replacesBillId, bills are left alone', () => {
   const db = setup();
   db.prepare("INSERT INTO bills (id, name, amount_cents, due_date, account_id, paid) VALUES ('phone', 'Phone bill', 4500, '2026-12-20', 'checking', 0)").run();

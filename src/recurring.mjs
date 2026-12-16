@@ -48,16 +48,19 @@ const getRow = (db, id) => db.prepare(`${SELECT_ITEM} WHERE id = ?`).get(id);
 
 /**
  * Adds an item. `amountCents` is the positive amount; it is stored negative.
- * With `replacesBillId`, that unpaid bill is deleted in the same transaction.
+ * With `replacesBillId`, that unpaid bill is deleted in the same transaction; it must not be due
+ * before `startDate` (start date <= the bill's due date).
  */
 export function createRecurring(db, { name, amountCents, categoryId = null, accountId, schedule, startDate }, { replacesBillId = null } = {}) {
   checkAmount(amountCents);
   const id = randomUUID();
   return inTransaction(db, () => {
     if (replacesBillId !== null) {
-      const bill = db.prepare('SELECT paid FROM bills WHERE id = ?').get(replacesBillId);
+      const bill = db.prepare('SELECT paid, due_date FROM bills WHERE id = ?').get(replacesBillId);
       if (!bill) throw new RangeError('That bill does not exist.');
       if (bill.paid !== 0) throw new RangeError('That bill is already paid.');
+      // The first due date is the start date, so a later start would leave the bill's money uncounted.
+      if (startDate > bill.due_date) throw new RangeError('That bill is due before this repeating bill starts.');
     }
     db.prepare('INSERT INTO recurring (id, name, amount_cents, category_id, account_id, schedule, start_date) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(id, name, -amountCents, categoryId, accountId, schedule, startDate);
