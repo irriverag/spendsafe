@@ -49,6 +49,12 @@ function syncHousing() {
 for (const radio of form.elements.housing) radio.addEventListener('change', syncHousing);
 syncHousing();
 
+function syncCard() {
+  $('card-box').hidden = form.elements.card.value !== 'yes';
+}
+for (const radio of form.elements.card) radio.addEventListener('change', syncCard);
+syncCard();
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const body = {
@@ -71,6 +77,7 @@ form.addEventListener('submit', async (event) => {
     body.mealPlan = $('meal-plan').value;
     if (body.mealPlan !== 'none' && $('meal-balance').value.trim()) body.mealPlanBalance = $('meal-balance').value.trim();
   }
+  if (body.hasCreditCard && $('card-owed').value.trim()) body.cardOwed = $('card-owed').value.trim();
   try {
     await api('POST', '/api/setup', body);
     location.href = '/';

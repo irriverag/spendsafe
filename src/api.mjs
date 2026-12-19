@@ -224,6 +224,7 @@ const setupBody = z.strictObject({
   mealPlan: z.enum(['dollars', 'none']).optional(),
   ...moneyFields('mealPlanBalance'),
   hasCreditCard: z.boolean(),
+  ...moneyFields('cardOwed'),
   ...moneyFields('keepAside'), ...moneyFields('checking'), ...moneyFields('cash'), ...moneyFields('savings'),
   income: z.array(z.strictObject({
     source: z.enum(['paycheck', 'family', 'aid-refund']),
@@ -540,7 +541,8 @@ export function createApi({ db, ai = null, today = () => todayLocal() }) {
       account.run('checking', 'Checking', 'checking', 'usd', resolveCents(body, 'checking', { positive: false }) ?? 0, day);
       account.run('savings', 'Savings', 'savings', 'usd', resolveCents(body, 'savings', { positive: false }) ?? 0, day);
       account.run('cash', 'Cash', 'cash', 'usd', resolveCents(body, 'cash', { positive: false }) ?? 0, day);
-      if (body.hasCreditCard) account.run('card', 'Credit card', 'credit_card', 'usd', 0, day);
+      // What is owed is typed as a positive amount and kept as a negative balance.
+      if (body.hasCreditCard) account.run('card', 'Credit card', 'credit_card', 'usd', -(resolveCents(body, 'cardOwed', { positive: false }) ?? 0), day);
       if (body.housing === 'dorm' && body.mealPlan && body.mealPlan !== 'none') {
         account.run('meals', 'Meal plan', 'meal_plan', 'usd', resolveCents(body, 'mealPlanBalance', { positive: false }) ?? 0, day);
       }

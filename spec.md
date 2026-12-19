@@ -32,7 +32,7 @@ Spendsafe is now a personal project; the class version is finished.
 
 | Feature | What it does |
 | --- | --- |
-| First-run setup | 6–8 plain questions: how you get paid (paycheck, family support, semester refund) and how often (weekly, every 2 weeks, twice a month, monthly, or no set schedule), last payday, dorm with meal plan or apartment, credit card yes/no, a keep-aside amount (default $0). Builds starter accounts and budgets. |
+| First-run setup | 6–8 plain questions: how you get paid (paycheck, family support, semester refund) and how often (weekly, every 2 weeks, twice a month, monthly, or no set schedule), last payday, dorm with meal plan or apartment, credit card yes/no and what is owed on it now, a keep-aside amount (default $0). Builds starter accounts and budgets. |
 | Demo mode | Loads the made-up semester; one click clears it. |
 | Accounts | Checking, savings, credit card, cash, and a meal plan tracked in dining dollars, entered by hand. The student names each account; Spendsafe never asks for account or card numbers. |
 | Quick-add | Amount, store name, category (suggested from the store), optional note. Keyboard shortcut; recent categories first. Kinds: spend, income, transfer. Paying a card bill is a transfer from checking to the card, so it isn't counted as spending. |

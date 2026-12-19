@@ -336,6 +336,23 @@ describe('setup, demo, delete and backup', () => {
     }
   });
 
+  test('setup starts the card at what is already owed', async () => {
+    const setup = { housing: 'apartment', hasCreditCard: true, checking: '420', income: [] };
+    for (const [owed, cents] of [[{ cardOwed: '312.45' }, 31245], [{}, 0]]) {
+      const app = await startTestApp();
+      try {
+        assert.equal((await app.post('/api/setup', { ...setup, cardOwed: '-5' })).status, 400);
+        assert.equal((await app.post('/api/setup', { ...setup, ...owed })).status, 200);
+        const s = await state(app);
+        assert.equal(s.accounts.find((a) => a.type === 'credit_card').openingCents, 0 - cents);
+        assert.equal(s.safeToSpend.unbilledCardCents, cents);
+        assert.equal(s.safeToSpend.amountCents, 42000);
+      } finally {
+        await app.close();
+      }
+    }
+  });
+
   test('an apartment with no card and no set schedule', async () => {
     const app = await startTestApp();
     try {

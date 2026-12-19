@@ -48,6 +48,10 @@
       <legend>4. Do you have a credit card?</legend>
       <label class="choice"><input type="radio" name="card" value="yes"> Yes</label>
       <label class="choice"><input type="radio" name="card" value="no" checked> No</label>
+      <div id="card-box" hidden>
+        <label for="card-owed">What do you owe on it now? <span class="hint">(everything, including a bill you haven't paid yet)</span></label>
+        <input id="card-owed" name="cardOwed" inputmode="decimal" autocomplete="off" placeholder="0.00">
+      </div>
       <p class="hint">Card spending counts as a bill when you pay the statement, not on the day you swipe.</p>
     </fieldset>
 
