@@ -62,6 +62,30 @@ test('a card payment moves money without counting as spending', () => {
   assert.deepEqual({ ...balances(d) }, { checking: 5000, cash: 0, card: 0 });
 });
 
+test('entries dated before an account opened are already in its opening amount', () => {
+  const d = fresh({ checking: 100000 });
+  const spend = (id, date, amount) =>
+    d.prepare("INSERT INTO transactions (id, account_id, date, amount_cents, store, note, kind) VALUES (?, 'checking', ?, ?, 'Store', '', 'spend')").run(id, date, amount);
+  spend('s1', '2026-08-16', -700); // the day before opening
+  assert.equal(balances(d).checking, 100000);
+  assert.equal(safeToSpend(d, TODAY).amountCents, 100000);
+  spend('s2', '2026-08-17', -300); // the opening date itself
+  assert.equal(balances(d).checking, 99700);
+  assert.equal(safeToSpend(d, TODAY).amountCents, 99700);
+
+  // Each side of a transfer goes by its own account's opening date.
+  d.prepare("INSERT INTO accounts (id, name, type, opening_cents, opening_date) VALUES ('card', 'Card', 'credit_card', -50000, '2026-09-01')").run();
+  const transfer = (id, from, to, date, amount) =>
+    d.prepare("INSERT INTO transactions (id, account_id, transfer_account_id, date, amount_cents, store, note, kind) VALUES (?, ?, ?, ?, ?, '', '', 'transfer')").run(id, from, to, date, amount);
+  transfer('t1', 'checking', 'card', '2026-08-31', 1000);
+  assert.deepEqual(balances(d), { checking: 98700, cash: 0, card: -50000 });
+  transfer('t2', 'card', 'checking', '2026-08-31', 200);
+  assert.deepEqual(balances(d), { checking: 98900, cash: 0, card: -50000 });
+  transfer('t3', 'checking', 'card', '2026-09-01', 40);
+  transfer('t4', 'card', 'checking', '2026-09-01', 5);
+  assert.deepEqual(balances(d), { checking: 98865, cash: 0, card: -49965 });
+});
+
 test('no income expected uses 30 days', () => {
   const d = fresh({ checking: 10000 });
   addBill(d, 'a', 3000, addDays(TODAY, 20));

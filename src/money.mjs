@@ -6,14 +6,14 @@ import { unpostedRecurringDue } from './recurring.mjs';
 
 const NO_INCOME_DAYS = 30;
 
-/** Balance per account: opening + spend/income + transfers in − transfers out. */
+/** Balance per account: opening + spend/income + transfers in − transfers out, dated on or after its opening date. */
 export function balances(db) {
   const rows = db.prepare(`
     SELECT a.id AS id,
       a.opening_cents
-      + COALESCE((SELECT SUM(t.amount_cents) FROM transactions t WHERE t.account_id = a.id AND t.kind != 'transfer'), 0)
-      - COALESCE((SELECT SUM(t.amount_cents) FROM transactions t WHERE t.account_id = a.id AND t.kind = 'transfer'), 0)
-      + COALESCE((SELECT SUM(t.amount_cents) FROM transactions t WHERE t.transfer_account_id = a.id AND t.kind = 'transfer'), 0)
+      + COALESCE((SELECT SUM(t.amount_cents) FROM transactions t WHERE t.account_id = a.id AND t.kind != 'transfer' AND t.date >= a.opening_date), 0)
+      - COALESCE((SELECT SUM(t.amount_cents) FROM transactions t WHERE t.account_id = a.id AND t.kind = 'transfer' AND t.date >= a.opening_date), 0)
+      + COALESCE((SELECT SUM(t.amount_cents) FROM transactions t WHERE t.transfer_account_id = a.id AND t.kind = 'transfer' AND t.date >= a.opening_date), 0)
       AS cents
     FROM accounts a
     ORDER BY a.id

@@ -54,6 +54,7 @@ safe to spend = spendable balance − unpaid bills due before next income − ke
 ```
 
 - **Spendable balance:** checking plus cash. Savings, the meal plan and credit cards don't count.
+- **Account balance:** an account's balance is its opening amount plus everything dated on or after its opening date. Earlier entries still count in budgets and answers but don't move the balance.
 - **Next income, with a schedule:** each income source has a schedule (weekly, biweekly, semimonthly, monthly) and a last payday; the app projects the next payday. Semimonthly means the 1st and the 15th. Monthly means the same day of the month as the last payday (clamped to the month's last day).
 - **Next income, no schedule:** the student adds expected money by hand, with a date and amount.
 - **Several sources:** the next income is the soonest one, from any source, strictly after today.
