@@ -14,7 +14,6 @@ let editing = null;
 let recent = { spend: [], income: [] };
 let recentAccount;
 let categoryTouched = false;
-let suggestTimer;
 let suggestSeq = 0;
 let suggestedFor = '';
 
@@ -74,10 +73,8 @@ function build() {
   dialog = h('dialog', { id: 'quick-add', 'aria-labelledby': 'qa-title' }, form);
   document.body.append(dialog);
 
-  els.store.addEventListener('input', () => {
-    clearTimeout(suggestTimer);
-    suggestTimer = setTimeout(suggest, 400);
-  });
+  // On leaving the box, not while typing: a half-typed name must never be sent to Claude.
+  els.store.addEventListener('change', suggest);
   els.category.addEventListener('change', () => {
     categoryTouched = true;
     els.hint.textContent = '';
@@ -110,6 +107,7 @@ async function openQuickAdd({ transaction = null } = {}) {
 function reset() {
   categoryTouched = false;
   suggestedFor = '';
+  suggestSeq += 1; // an answer still on its way belongs to the previous entry
   els.message.textContent = '';
   els.hint.textContent = '';
   const t = editing;
